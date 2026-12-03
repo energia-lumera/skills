@@ -1,0 +1,13 @@
+{
+  "name": "lumera",
+  "version": "1.1.0",
+  "description": "Skills de LUMERA para energía solar: prediseño fotovoltaico de cubiertas, del croquis a los planos.",
+  "author": {
+    "name": "LUMERA"
+  },
+  "homepage": "https://github.com/energia-lumera/skills",
+  "repository": "https://github.com/energia-lumera/skills",
+  "license": "MIT",
+  "keywords": ["solar", "fotovoltaica", "photovoltaic", "pv", "nec-2023", "prediseño"],
+  "skills": ["./skills/diseno"]
+}

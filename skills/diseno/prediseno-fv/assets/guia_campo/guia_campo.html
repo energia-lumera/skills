@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Del croquis al modelo 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap">
+<style>
+/* Guía de campo de una columna: texto a 65 caracteres, croquis a lo ancho con su lista al lado.
+   Estilo: Arial, titulares grises, naranja solo como trazo gráfico y un acento tipográfico.
+   El croquis es una hoja de papel: conserva su color en ambos temas. */
+:root {
+  --fondo: #FFFFFF;
+  --superficie: #F2F2F2;
+  --alterna: #FFF4EB;
+  --regla: #D9D9D9;
+  --titular: #3D3A37;
+  --texto: #595959;
+  --acento: #FE7801;
+  --acento-texto: #B35400;
+  --sobre-acento: #1A1A1A;
+  --banda: #8F4300;
+  --sobre-banda: #FFFFFF;
+  --chip: #FFE4CC;
+  --chip-texto: #3D3A37;
+  --papel: #FFF4EB;
+  --f-texto: Arial, "Liberation Sans", Helvetica, "Helvetica Neue", sans-serif;
+  --f-codigo: Consolas, "Liberation Mono", Menlo, monospace;
+  --radio: 27px;
+  --radio-chip: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fondo: #1A1A1A; --superficie: #3D3A37; --alterna: #3D3A37; --regla: #595959;
+    --titular: #FFFFFF; --texto: #D9D9D9; --acento: #FE7801; --acento-texto: #F2F2F2;
+    --sobre-acento: #1A1A1A; --banda: #8F4300; --sobre-banda: #FFFFFF;
+    --chip: #3D3A37; --chip-texto: #F2F2F2; --papel: #FFF4EB;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --fondo: #1A1A1A; --superficie: #3D3A37; --alterna: #3D3A37; --regla: #595959;
+  --titular: #FFFFFF; --texto: #D9D9D9; --acento: #FE7801; --acento-texto: #F2F2F2;
+  --sobre-acento: #1A1A1A; --banda: #8F4300; --sobre-banda: #FFFFFF;
+  --chip: #3D3A37; --chip-texto: #F2F2F2; --papel: #FFF4EB;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--f-texto);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.pagina {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+}
+section, header { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+h1, h2, h3 { color: var(--titular); margin: 0; text-wrap: balance; letter-spacing: -0.02em; line-height: 1.1; }
+h1 { font-size: clamp(32px, 5vw, 48px); }
+h2 { font-size: clamp(25px, 3.2vw, 32px); }
+h3 { font-size: 19px; letter-spacing: 0; line-height: 1.25; }
+p { margin: 0; max-width: 65ch; }
+.titulo { display: flex; flex-direction: column; gap: 14px; }
+.titulo::before { content: ""; width: 56px; height: 6px; border-radius: 3px; background: var(--acento); }
+.ojo { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--acento-texto); }
+.entrada { font-size: 19px; line-height: 1.45; }
+.nota { font-size: 15px; line-height: 1.4; }
+strong { color: var(--titular); }
+
+/* Cifras del ejemplo */
+.cifras { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cifras li { font-size: 15px; padding: 6px 10px; border-radius: var(--radio-chip); background: var(--chip); color: var(--chip-texto); font-variant-numeric: tabular-nums; }
+.cifras li b { color: var(--chip-texto); }
+
+/* Proceso en tres pasos */
+.proceso { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; counter-reset: paso; }
+.proceso li { position: relative; background: var(--superficie); border-radius: var(--radio); padding: 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.proceso li + li::before {
+  content: ""; position: absolute; left: -19px; top: 44px; width: 14px; height: 14px;
+  border-top: 3px solid var(--acento); border-right: 3px solid var(--acento); transform: rotate(45deg);
+}
+.paso-num { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--acento); display: grid; place-items: center; font-weight: 700; font-size: 19px; color: var(--titular); }
+.proceso dl { margin: 0; display: grid; gap: 8px; }
+.proceso dt { font-size: 15px; font-weight: 700; color: var(--titular); }
+.proceso dd { margin: 0; font-size: 15px; line-height: 1.45; }
+.versiones { font-size: 15px; }
+
+/* Croquis */
+.croquis-fila { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+figcaption { font-size: 15px; line-height: 1.4; }
+.hoja { background: var(--papel); border: 1px solid var(--regla); border-radius: var(--radio); overflow: hidden; }
+.lienzo { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.lienzo svg { display: block; width: 100%; height: auto; min-width: 760px; }
+.lienzo.compacto svg { min-width: 0; }
+.campo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.campo li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; font-size: 15px; line-height: 1.45; }
+.num { width: 28px; height: 28px; border-radius: 50%; background: var(--acento); color: var(--sobre-acento); font-weight: 700; font-size: 15px; display: grid; place-items: center; }
+.lateral { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.kit { background: var(--superficie); border-radius: var(--radio); padding: 18px 20px; font-size: 15px; line-height: 1.45; }
+
+/* Tablas de datos */
+.grupo { display: flex; flex-direction: column; gap: 14px; }
+.grupo-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.tabla-envoltura { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; min-width: 720px; }
+th { text-align: left; color: var(--titular); font-weight: 700; padding: 10px 12px; border-bottom: 3px solid var(--acento); vertical-align: bottom; }
+td { padding: 12px; border-bottom: 1px solid var(--regla); vertical-align: top; }
+tbody tr:nth-child(even) td { background: var(--alterna); }
+.subgrupo td { background: transparent !important; color: var(--titular); font-weight: 700; padding-top: 18px; border-bottom: 1px solid var(--regla); }
+.dato { width: 25%; }
+.dato strong { display: block; font-size: 16px; }
+.etiquetas { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.chip { font-size: 15px; line-height: 1.2; padding: 3px 7px; border-radius: var(--radio-chip); background: var(--chip); color: var(--chip-texto); }
+.prioridad { display: inline-block; margin-top: 6px; font-size: 15px; line-height: 1.2; padding: 3px 7px; border-radius: var(--radio-chip); border: 1px solid var(--regla); color: var(--texto); }
+.prioridad.imprescindible { background: var(--banda); border-color: var(--banda); color: var(--sobre-banda); font-weight: 700; }
+.prioridad.recomendado { border-color: var(--acento); color: var(--titular); }
+.ej { display: block; margin-top: 6px; color: var(--titular); }
+.leyenda-prioridad { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 15px; }
+.leyenda-prioridad span { display: inline-flex; gap: 8px; align-items: center; }
+.leyenda-prioridad .prioridad { margin-top: 0; }
+
+/* Del croquis al modelo */
+.traduccion { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.traduccion li { display: grid; grid-template-columns: minmax(0, 0.9fr) 28px minmax(0, 1.05fr) 28px minmax(0, 1fr); gap: 12px; align-items: center; }
+.mano { background: var(--papel); border: 1px solid var(--regla); border-radius: 14px; padding: 12px 16px; font-family: Caveat, "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; font-size: 23px; line-height: 1.2; color: #3D3A37; }
+.mano .med { color: #B35400; }
+pre { margin: 0; background: var(--superficie); border-radius: 14px; padding: 12px 16px; font-family: var(--f-codigo); font-size: 15px; line-height: 1.45; color: var(--titular); overflow-x: auto; }
+.flecha { width: 28px; height: 3px; background: var(--acento); position: relative; justify-self: center; }
+.flecha::after { content: ""; position: absolute; right: -1px; top: -5px; width: 10px; height: 10px; border-top: 3px solid var(--acento); border-right: 3px solid var(--acento); transform: rotate(45deg); }
+.resultado { font-size: 15px; line-height: 1.45; }
+.traduccion-cab { display: grid; grid-template-columns: minmax(0, 0.9fr) 28px minmax(0, 1.05fr) 28px minmax(0, 1fr); gap: 12px; font-size: 15px; font-weight: 700; color: var(--titular); padding-bottom: 8px; border-bottom: 3px solid var(--acento); }
+.traduccion-cab span:nth-child(2), .traduccion-cab span:nth-child(4) { visibility: hidden; }
+.sola { background: var(--superficie); border-radius: var(--radio); padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; }
+.sola ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
+
+/* Resultado */
+.galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.galeria .ancha { grid-column: 1 / -1; }
+.galeria img { display: block; width: 100%; height: auto; border-radius: var(--radio); border: 1px solid var(--regla); background: #FFFFFF; }
+.enlace-3d { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; background: var(--superficie); border-radius: var(--radio); padding: 20px 24px; }
+.enlace-3d p { font-size: 15px; }
+.boton { display: inline-block; padding: 10px 16px; border-radius: var(--radio-chip); background: var(--banda); color: var(--sobre-banda); font-weight: 700; text-decoration: none; font-size: 15px; }
+.boton:focus-visible, a:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
+a { color: var(--titular); }
+.pie { font-size: 15px; line-height: 1.4; border-top: 1px solid var(--regla); padding-top: 16px; }
+
+@media (max-width: 980px) {
+  .croquis-fila { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .proceso { grid-template-columns: minmax(0, 1fr); }
+  .proceso li + li::before { left: 34px; top: -18px; transform: rotate(135deg); }
+  .galeria { grid-template-columns: minmax(0, 1fr); }
+  .traduccion li { grid-template-columns: minmax(0, 1fr); }
+  .traduccion .flecha { transform: rotate(90deg); margin-block: 4px; }
+  .traduccion-cab { display: none; }
+}
+</style>
+
+<main class="pagina">
+  <header>
+    <div class="titulo">
+      <p class="ojo">Prediseño fotovoltaico con IA · ejemplo ABC</p>
+      <h1>Del croquis al modelo 3D</h1>
+    </div>
+    <p class="entrada">Lo que se mide en una visita corta alcanza para que la IA construya el modelo 3D de la cubierta, dibuje los planos y calcule las sombras de todo el año. Esta guía muestra qué medir, cómo anotarlo y en qué se convierte cada dato.</p>
+    <ul class="cifras" aria-label="Resultado del ejemplo ABC, versión 01">
+      <li><b>72</b> módulos de 650 W</li>
+      <li><b>46,8</b> kWp</li>
+      <li><b>2</b> inversores de 20 kW</li>
+      <li><b>73,5</b> MWh/año estimados el primer año</li>
+      <li><b>2,7 %</b> de pérdida anual por sombra</li>
+    </ul>
+  </header>
+
+  <section aria-labelledby="t-proceso">
+    <div class="titulo"><h2 id="t-proceso">El proceso en tres pasos</h2></div>
+    <ol class="proceso">
+      <li>
+        <span class="paso-num" aria-hidden="true">1</span>
+        <h3>Recopilar en campo y en las fichas</h3>
+        <dl>
+          <dt>Entra</dt><dd>Una visita a la cubierta con croquis, fotos y coordenadas, más las fichas técnicas del módulo y del inversor.</dd>
+          <dt>Sale</dt><dd>Medidas, alturas, norte y equipos, en una hoja y unos PDF.</dd>
+        </dl>
+      </li>
+      <li>
+        <span class="paso-num" aria-hidden="true">2</span>
+        <h3>La IA arma el modelo de la cubierta</h3>
+        <dl>
+          <dt>Hace</dt><dd>Pasa el croquis a coordenadas, ubica cada obstáculo con su altura y completa lo que falte con supuestos marcados para verificar.</dd>
+          <dt>Sale</dt><dd>El archivo de diseño (diseno.yaml) y el modelo 3D del edificio.</dd>
+        </dl>
+      </li>
+      <li>
+        <span class="paso-num" aria-hidden="true">3</span>
+        <h3>Planos y análisis de sombras</h3>
+        <dl>
+          <dt>Hace</dt><dd>Con el clima del sitio calcula las sombras de cada hora del año y ubica los paneles donde hay menos.</dd>
+          <dt>Sale</dt><dd>Implantación, strings, unifilar, DXF, cantidades, producción, carta solar y mapa de sombras.</dd>
+        </dl>
+      </li>
+    </ol>
+    <p class="versiones">Después, cada ajuste se pide con palabras y queda como una versión nueva. En el ejemplo ABC, la v02 sale de la v01 con un solo pedido, «usa un solo inversor»: 36 módulos y 37,4 MWh/año.</p>
+  </section>
+
+  <section aria-labelledby="t-croquis">
+    <div class="titulo"><h2 id="t-croquis">El croquis de campo</h2></div>
+    <p>No hace falta dibujar a escala. Basta una hoja cuadriculada con las medidas bien anotadas y claro desde dónde se tomó cada una.</p>
+
+    <div class="croquis-fila">
+      <figure>
+        <div class="hoja lienzo">
+          <svg viewBox="0 0 1000 560" role="img" aria-label="Croquis en planta de la cubierta ABC: rectángulo de 50,0 por 24,0 metros con el norte hacia arriba. Medidas acumuladas a lo largo del muro norte desde la esquina noroeste: pararrayos a 3,0, claraboya a 9,0, núcleo a 22,0 y condensadoras a 37,0 metros. Distancias al muro norte: 3,0, 1,5 y 2,0 metros. Núcleo de 6,0 por 6,0 con dos tanques encima, espacio para inversores, sumideros, pendiente de 1 % y línea del corte A–A.">
+            <defs>
+              <pattern id="cuad-p" width="15" height="15" patternUnits="userSpaceOnUse">
+                <path d="M15 0 L0 0 0 15" fill="none" stroke="#FFE4CC" stroke-width="1"/>
+              </pattern>
+              <filter id="lapiz-p" x="-3%" y="-3%" width="106%" height="106%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="ruido"/>
+                <feDisplacementMap in="SourceGraphic" in2="ruido" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+              </filter>
+              <marker id="cota-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                <path d="M1 1 L9 5 L1 9" fill="none" stroke="#B35400" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+              <marker id="punta-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+                <path d="M1 1 L9 5 L1 9 Z" fill="#3D3A37"/>
+              </marker>
+            </defs>
+            <rect width="1000" height="560" fill="#FFF4EB"/>
+            <rect width="1000" height="560" fill="url(#cuad-p)"/>
+
+            <!-- Dibujo a lápiz -->
+            <g filter="url(#lapiz-p)" fill="none" stroke="#3D3A37" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M121 470.5 L889 469.5 M121 110 L889 110.8 M130.5 101 L129.6 479 M880 101 L880.8 479" stroke-width="2.6"/>
+              <path d="M135 115 L875 115.5 L875.4 465 L135.3 465.2 Z" stroke-width="1.1"/>
+              <path d="M460 110.5 L550 110 L550.6 200 L460.2 200.4 Z" stroke-width="2.1"/>
+              <path d="M498 200.4 L498 215 M498 215 A15 15 0 0 0 513 200.2" stroke-width="1.3"/>
+              <circle cx="484" cy="133" r="15" stroke-width="1.6"/>
+              <circle cx="526" cy="133" r="15" stroke-width="1.6"/>
+              <path d="M265 132.5 L310 132.8 L310.4 177.5 L265.2 177.2 Z M265 132.5 L310.4 177.5 M310 132.8 L265.2 177.2" stroke-width="1.6"/>
+              <circle cx="175" cy="155" r="5.5" stroke-width="1.6"/>
+              <path d="M168 155 L182 155 M175 148 L175 162" stroke-width="1.1"/>
+              <path d="M685 140 L835 140.6 L835.3 177.5 L685.2 177.2 Z M722.5 140.2 L722.6 177.3 M760 140.3 L760.1 177.4 M797.5 140.4 L797.6 177.4" stroke-width="1.7"/>
+              <circle cx="704" cy="159" r="12" stroke-width="1.2"/>
+              <circle cx="741" cy="159" r="12" stroke-width="1.2"/>
+              <circle cx="779" cy="159" r="12" stroke-width="1.2"/>
+              <circle cx="816" cy="159" r="12" stroke-width="1.2"/>
+              <path d="M558 142 L598 142 L598 186 L558 186 Z" stroke-width="1.3" stroke-dasharray="5 4"/>
+              <circle cx="154" cy="446" r="5" stroke-width="1.3"/>
+              <circle cx="505" cy="456" r="5" stroke-width="1.3"/>
+              <circle cx="856" cy="446" r="5" stroke-width="1.3"/>
+              <circle cx="154" cy="134" r="5" stroke-width="1.3"/>
+              <circle cx="856" cy="134" r="5" stroke-width="1.3"/>
+              <path d="M505 396 L505 434" stroke-width="1.4" marker-end="url(#punta-p)"/>
+              <path d="M106 440 L904 440" stroke-width="1.2" stroke-dasharray="16 5 3 5"/>
+              <path d="M106 440 L106 420" stroke-width="1.6" marker-end="url(#punta-p)"/>
+              <path d="M904 440 L904 420" stroke-width="1.6" marker-end="url(#punta-p)"/>
+              <path d="M950 262 L950 166" stroke-width="2.2" marker-end="url(#punta-p)"/>
+            </g>
+
+            <!-- Medidas con bolígrafo -->
+            <g filter="url(#lapiz-p)" fill="none" stroke="#B35400" stroke-width="1.3" stroke-linecap="round">
+              <path d="M130 516 L880 516" marker-start="url(#cota-p)" marker-end="url(#cota-p)"/>
+              <path d="M130 484 L130 526 M880 484 L880 526" stroke-width="0.9"/>
+              <path d="M90 110 L90 470" marker-start="url(#cota-p)" marker-end="url(#cota-p)"/>
+              <path d="M80 110 L118 110 M80 470 L118 470" stroke-width="0.9"/>
+              <path d="M130 82 L880 82"/>
+              <path d="M125 87 L135 77 M170 87 L180 77 M260 87 L270 77 M455 87 L465 77 M680 87 L690 77 M875 87 L885 77" stroke-width="1.6"/>
+              <path d="M175 86 L175 146 M265 86 L265 129 M460 86 L460 107 M685 86 L685 137" stroke-width="0.8" stroke-dasharray="3 4"/>
+              <path d="M196 111 L196 154" marker-start="url(#cota-p)" marker-end="url(#cota-p)"/>
+              <path d="M322 111 L322 132" marker-start="url(#cota-p)" marker-end="url(#cota-p)"/>
+              <path d="M671 111 L671 139" marker-start="url(#cota-p)" marker-end="url(#cota-p)"/>
+              <circle cx="130" cy="110" r="6" stroke-width="1.6"/>
+            </g>
+
+            <!-- Letra a mano -->
+            <g font-family="Caveat, 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive" fill="#3D3A37">
+              <text x="24" y="38" font-size="28" font-weight="700">Planta · cubierta ABC</text>
+              <text x="560" y="58" font-size="17" fill="#595959" text-anchor="middle">medidas acumuladas por el muro N, desde la esquina NO</text>
+              <g fill="#B35400" font-size="20" text-anchor="middle">
+                <text x="130" y="74">0</text>
+                <text x="175" y="74">3,0</text>
+                <text x="265" y="74">9,0</text>
+                <text x="460" y="74">22,0</text>
+                <text x="685" y="74">37,0</text>
+                <text x="880" y="74">50,0</text>
+              </g>
+              <g fill="#B35400" font-size="20">
+                <text x="204" y="139">3,0</text>
+                <text x="330" y="128">1,5</text>
+                <text x="663" y="131" text-anchor="end">2,0</text>
+                <text x="505" y="508" font-size="24" font-weight="700" text-anchor="middle">50,0 m</text>
+                <text transform="translate(80 290) rotate(-90)" font-size="24" font-weight="700" text-anchor="middle">24,0 m</text>
+              </g>
+              <text x="175" y="181" font-size="19" text-anchor="middle">pararrayos</text>
+              <text x="175" y="199" font-size="19" fill="#B35400" text-anchor="middle">h 3,5</text>
+              <text x="287" y="198" font-size="19" text-anchor="middle">claraboya</text>
+              <text x="287" y="216" font-size="19" fill="#B35400" text-anchor="middle">3,0 × 3,0 · h 0,4</text>
+              <text x="505" y="171" font-size="17" text-anchor="middle">2 tanques</text>
+              <text x="505" y="189" font-size="17" fill="#B35400" text-anchor="middle">Ø 2,0 · h 1,6</text>
+              <text x="518" y="224" font-size="16">puerta</text>
+              <text x="452" y="241" font-size="19" text-anchor="end">núcleo escalera + ascensor</text>
+              <text x="452" y="260" font-size="19" fill="#B35400" text-anchor="end">6,0 × 6,0 · h 3,0</text>
+              <text x="578" y="170" font-size="16" text-anchor="middle">INV</text>
+              <text x="562" y="242" font-size="18">inversores aquí (muro E)</text>
+              <text x="562" y="260" font-size="18">ducto a TGBT del sótano ≈ 55 m</text>
+              <text x="760" y="199" font-size="19" text-anchor="middle">4 condensadoras</text>
+              <text x="760" y="217" font-size="19" fill="#B35400" text-anchor="middle">10,0 × 2,5 · h 1,3</text>
+              <text x="505" y="322" font-size="24" fill="#595959" text-anchor="middle">losa libre</text>
+              <text x="513" y="414" font-size="19" fill="#B35400">pend. ≈ 1 %</text>
+              <text x="164" y="459" font-size="16" fill="#595959">sumidero</text>
+              <text x="150" y="432" font-size="16" fill="#595959">corte A–A (mirando al norte)</text>
+              <text x="100" y="458" font-size="20" font-weight="700" text-anchor="middle">A</text>
+              <text x="912" y="458" font-size="20" font-weight="700" text-anchor="middle">A</text>
+              <text x="650" y="459" font-size="18" text-anchor="middle">antepecho: <tspan fill="#B35400">h 1,0 · espesor 0,3</tspan></text>
+              <text x="950" y="152" font-size="32" font-weight="700" text-anchor="middle">N</text>
+              <text x="950" y="288" font-size="16" fill="#595959" text-anchor="middle">brújula</text>
+              <text x="950" y="305" font-size="16" fill="#595959" text-anchor="middle">del celular</text>
+              <text x="880" y="548" font-size="17" fill="#595959" text-anchor="end">sin escala · metros</text>
+            </g>
+
+            <!-- Marcas de la guía -->
+            <g font-family="Arial, 'Liberation Sans', Helvetica, sans-serif" font-size="15" font-weight="700" text-anchor="middle">
+              <circle cx="978" cy="214" r="12" fill="#FE7801"/><text x="978" y="219" fill="#1A1A1A">1</text>
+              <circle cx="562" cy="502" r="12" fill="#FE7801"/><text x="562" y="507" fill="#1A1A1A">2</text>
+              <circle cx="778" cy="453" r="12" fill="#FE7801"/><text x="778" y="458" fill="#1A1A1A">3</text>
+              <circle cx="110" cy="82" r="12" fill="#FE7801"/><text x="110" y="87" fill="#1A1A1A">4</text>
+              <circle cx="342" cy="162" r="12" fill="#FE7801"/><text x="342" y="167" fill="#1A1A1A">5</text>
+              <circle cx="486" cy="414" r="12" fill="#FE7801"/><text x="486" y="419" fill="#1A1A1A">6</text>
+              <circle cx="614" cy="150" r="12" fill="#FE7801"/><text x="614" y="155" fill="#1A1A1A">7</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>Vista superior. Las medidas en naranja son las que se toman en campo; la IA las convierte en coordenadas.</figcaption>
+      </figure>
+
+      <div class="lateral">
+        <h3>Qué anotar en la planta</h3>
+        <ol class="campo">
+          <li><span class="num">1</span><span><strong>Norte.</strong> Con la brújula del celular junto a un muro largo. Si los muros no están alineados, anota el rumbo del muro, por ejemplo 12° al este.</span></li>
+          <li><span class="num">2</span><span><strong>Contorno.</strong> Largo y ancho con metro o medidor láser. Si no es rectangular, cada lado y una diagonal.</span></li>
+          <li><span class="num">3</span><span><strong>Antepecho.</strong> Altura y espesor del muro perimetral.</span></li>
+          <li><span class="num">4</span><span><strong>Ubicación.</strong> Desde una esquina fácil de reconocer, la distancia a lo largo del muro hasta cada obstáculo.</span></li>
+          <li><span class="num">5</span><span><strong>Tamaño y altura.</strong> Largo × ancho o diámetro, la distancia al muro más cercano y la altura. Una foto de cada uno.</span></li>
+          <li><span class="num">6</span><span><strong>Desagües.</strong> Sumideros y hacia dónde escurre el agua.</span></li>
+          <li><span class="num">7</span><span><strong>Conexión.</strong> Dónde caben inversores y tablero, por dónde bajan los cables y la distancia aproximada al tablero general.</span></li>
+        </ol>
+        <div class="kit"><strong>Kit de campo:</strong> libreta cuadriculada, metro o medidor láser y el celular (GPS, brújula, inclinómetro y cámara).</div>
+      </div>
+    </div>
+
+    <div class="croquis-fila">
+      <figure>
+        <div class="hoja lienzo">
+          <svg viewBox="0 0 1000 480" role="img" aria-label="Croquis en corte A–A de la cubierta ABC, mirando al norte. La losa terminada es el nivel 0,00 y desde ahí se mide cada altura: antepecho 1,0 m, pararrayos 3,5 m, claraboya 0,4 m, núcleo 3,0 m, dos tanques de 1,6 m apoyados a 3,0 m sobre el núcleo y condensadoras de 1,3 m. El edificio tiene 4 pisos y 14,0 m desde el andén.">
+            <defs>
+              <pattern id="cuad-c" width="15" height="15" patternUnits="userSpaceOnUse">
+                <path d="M15 0 L0 0 0 15" fill="none" stroke="#FFE4CC" stroke-width="1"/>
+              </pattern>
+              <filter id="lapiz-c" x="-3%" y="-3%" width="106%" height="106%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="11" result="ruido"/>
+                <feDisplacementMap in="SourceGraphic" in2="ruido" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+              </filter>
+              <marker id="cota-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                <path d="M1 1 L9 5 L1 9" fill="none" stroke="#B35400" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+            </defs>
+            <rect width="1000" height="480" fill="#FFF4EB"/>
+            <rect width="1000" height="480" fill="url(#cuad-c)"/>
+
+            <g filter="url(#lapiz-c)" fill="none" stroke="#3D3A37" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M40 440 L970 440.8" stroke-width="2.2"/>
+              <path d="M52 441 L44 452 M72 441 L64 452 M92 441 L84 452 M112 441 L104 452 M898 441 L890 452 M918 441 L910 452 M938 441 L930 452 M958 441 L950 452" stroke-width="1"/>
+              <path d="M130 300 L130 372 M130 390 L130 440 M880 300 L880.6 372 M880 390 L880.5 440" stroke-width="2.2"/>
+              <path d="M118 372 L490 372 L500 363 L512 383 L522 372 L892 372" stroke-width="1"/>
+              <path d="M118 390 L490 390 L500 381 L512 401 L522 390 L892 390" stroke-width="1"/>
+              <path d="M130 290 L880 290.6" stroke-width="2.4"/>
+              <path d="M130 300 L880 300.4" stroke-width="1.2"/>
+              <path d="M130 290 L130 260 L135 260 L135 290 M880 290 L880 260 L875 260 L875 290" stroke-width="1.8"/>
+              <path d="M135 260 L875 260.5" stroke-width="0.9"/>
+              <path d="M168 290 L182 290 M175 290 L175 187 M171 193 L175 181 L179 193" stroke-width="1.6"/>
+              <path d="M265 290 L265 279 L310 279 L310 290 M268 279 L276 271 L299 271 L307 279" stroke-width="1.5"/>
+              <path d="M460 290 L460 200 L550 200 L550 290" stroke-width="2.1"/>
+              <path d="M456 200 L554 200 L554 195 L456 195 Z" stroke-width="1.3"/>
+              <path d="M498 290 L498 227 L512 227 L512 290" stroke-width="1.4"/>
+              <path d="M469 195 L469 154 M499 195 L499 154 M511 195 L511 154 M541 195 L541 154" stroke-width="1.6"/>
+              <ellipse cx="484" cy="154" rx="15" ry="4" stroke-width="1.4"/>
+              <ellipse cx="526" cy="154" rx="15" ry="4" stroke-width="1.4"/>
+              <path d="M685 290 L685 251 L835 251 L835 290 M722.5 251 L722.5 290 M760 251 L760 290 M797.5 251 L797.5 290" stroke-width="1.7"/>
+              <path d="M692 262 L716 262 M692 270 L716 270 M729 262 L753 262 M729 270 L753 270 M767 262 L791 262 M767 270 L791 270 M804 262 L828 262 M804 270 L828 270" stroke-width="0.8"/>
+            </g>
+
+            <g filter="url(#lapiz-c)" fill="none" stroke="#B35400" stroke-width="1.3" stroke-linecap="round">
+              <path d="M88 440 L88 290" marker-start="url(#cota-c)" marker-end="url(#cota-c)"/>
+              <path d="M78 290 L124 290" stroke-width="0.9"/>
+              <path d="M894 290 L894 260" marker-start="url(#cota-c)" marker-end="url(#cota-c)"/>
+              <path d="M882 260 L902 260" stroke-width="0.9"/>
+              <path d="M194 290 L194 181" marker-start="url(#cota-c)" marker-end="url(#cota-c)"/>
+              <path d="M180 181 L202 181" stroke-width="0.9"/>
+              <path d="M320 290 L320 271" marker-start="url(#cota-c)" marker-end="url(#cota-c)"/>
+              <path d="M308 271 L328 271" stroke-width="0.9"/>
+              <path d="M444 290 L444 200" marker-start="url(#cota-c)" marker-end="url(#cota-c)"/>
+              <path d="M440 200 L458 200" stroke-width="0.9"/>
+              <path d="M558 195 L558 152" marker-start="url(#cota-c)" marker-end="url(#cota-c)"/>
+              <path d="M543 152 L566 152 M552 195 L566 195" stroke-width="0.9"/>
+              <path d="M848 290 L848 251" marker-start="url(#cota-c)" marker-end="url(#cota-c)"/>
+              <path d="M837 251 L852 251" stroke-width="0.9"/>
+            </g>
+            <path d="M590 280 L606 280 L598 290 Z" fill="#B35400"/>
+            <path d="M584 290 L612 290" stroke="#B35400" stroke-width="1.6"/>
+
+            <g font-family="Caveat, 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive" fill="#3D3A37">
+              <text x="24" y="38" font-size="28" font-weight="700">Corte A–A · mirando al norte</text>
+              <text x="24" y="60" font-size="17" fill="#595959">alturas sin escala · metros</text>
+              <text x="175" y="172" font-size="18" text-anchor="middle">pararrayos</text>
+              <text x="287" y="256" font-size="18" text-anchor="middle">claraboya</text>
+              <text x="505" y="219" font-size="18" text-anchor="middle">núcleo</text>
+              <text x="505" y="142" font-size="18" text-anchor="middle">2 tanques</text>
+              <text x="760" y="244" font-size="18" text-anchor="middle">condensadoras</text>
+              <text x="576" y="249" font-size="16" fill="#595959">antepecho al fondo</text>
+              <text x="902" y="256" font-size="16">antepecho</text>
+              <g fill="#B35400" font-size="21">
+                <text x="202" y="242">3,5</text>
+                <text x="330" y="284">0,4</text>
+                <text x="436" y="252" text-anchor="end">3,0</text>
+                <text x="566" y="178">1,6</text>
+                <text x="566" y="198" font-size="17">(base a 3,0)</text>
+                <text x="853" y="277">1,3</text>
+                <text x="904" y="281">1,0</text>
+                <text x="614" y="285" font-size="18">N 0,00</text>
+                <text transform="translate(76 368) rotate(-90)" text-anchor="middle">14,0</text>
+              </g>
+              <text x="505" y="330" font-size="20" text-anchor="middle">Toda altura se mide desde la losa terminada, al pie del elemento</text>
+              <text x="505" y="352" font-size="17" fill="#595959" text-anchor="middle">losa con ≈ 1 % hacia los sumideros: se modela plana</text>
+              <text x="505" y="420" font-size="18" fill="#595959" text-anchor="middle">edificio: 4 pisos × 3,5 m = 14,0 m desde el andén</text>
+              <text x="60" y="466" font-size="16" fill="#595959">andén</text>
+            </g>
+
+            <g font-family="Arial, 'Liberation Sans', Helvetica, sans-serif" font-size="15" font-weight="700" text-anchor="middle">
+              <circle cx="576" cy="276" r="12" fill="#FE7801"/><text x="576" y="281" fill="#1A1A1A">8</text>
+              <circle cx="424" cy="220" r="12" fill="#FE7801"/><text x="424" y="225" fill="#1A1A1A">9</text>
+              <circle cx="616" cy="166" r="12" fill="#FE7801"/><text x="616" y="171" fill="#1A1A1A">10</text>
+              <circle cx="54" cy="312" r="12" fill="#FE7801"/><text x="54" y="317" fill="#1A1A1A">11</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>Vista lateral. Una sola referencia para todas las alturas: la losa. Lo que está montado sobre otra cosa lleva dos medidas, la de su base y la suya.</figcaption>
+      </figure>
+
+      <div class="lateral">
+        <h3>Qué anotar en el corte</h3>
+        <ol class="campo">
+          <li><span class="num">8</span><span><strong>Nivel 0,00.</strong> La losa terminada es la referencia de todas las alturas.</span></li>
+          <li><span class="num">9</span><span><strong>Altura de cada elemento.</strong> Desde la losa, al pie del elemento, hasta su punto más alto.</span></li>
+          <li><span class="num">10</span><span><strong>Elementos montados.</strong> Si algo está sobre otra cosa, como los tanques sobre el núcleo, la altura de su base y la suya.</span></li>
+          <li><span class="num">11</span><span><strong>Edificio.</strong> Pisos y altura de un piso, o la altura del andén a la losa.</span></li>
+          <li><span class="num">12</span><span><strong>Si es inclinada.</strong> Alturas al alero y a la cumbrera, o la pendiente con el inclinómetro, y hacia dónde cae. En ABC no aplica: la cubierta es una losa plana.</span></li>
+        </ol>
+        <figure>
+          <div class="hoja lienzo compacto">
+            <svg viewBox="0 0 440 320" role="img" aria-label="Ejemplo general de cubierta inclinada de una sola agua, que no aplica en ABC porque su cubierta es una losa plana: alero a 6,0 m en el lado sur, cumbrera a 7,6 m en el lado norte, pendiente de 15 grados o 27 por ciento que cae hacia el sur.">
+              <defs>
+                <pattern id="cuad-i" width="15" height="15" patternUnits="userSpaceOnUse">
+                  <path d="M15 0 L0 0 0 15" fill="none" stroke="#FFE4CC" stroke-width="1"/>
+                </pattern>
+                <filter id="lapiz-i" x="-3%" y="-3%" width="106%" height="106%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="5" result="ruido"/>
+                  <feDisplacementMap in="SourceGraphic" in2="ruido" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+                </filter>
+                <marker id="cota-i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                  <path d="M1 1 L9 5 L1 9" fill="none" stroke="#B35400" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </marker>
+                <marker id="punta-i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+                  <path d="M1 1 L9 5 L1 9 Z" fill="#3D3A37"/>
+                </marker>
+              </defs>
+              <rect width="440" height="320" fill="#FFF4EB"/>
+              <rect width="440" height="320" fill="url(#cuad-i)"/>
+              <g filter="url(#lapiz-i)" fill="none" stroke="#3D3A37" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 250 L420 250.6" stroke-width="2"/>
+                <path d="M140 250 L140 100 M290 250 L290 60" stroke-width="2"/>
+                <path d="M128 103.2 L302 56.8" stroke-width="2.6"/>
+                <path d="M140 100 L205 100" stroke-width="0.9" stroke-dasharray="4 4"/>
+                <path d="M190 100 A50 50 0 0 0 188.3 87.1" stroke-width="1.3"/>
+                <path d="M268 53 L176 77.5" stroke-width="1.5" marker-end="url(#punta-i)"/>
+              </g>
+              <g filter="url(#lapiz-i)" fill="none" stroke="#B35400" stroke-width="1.3" stroke-linecap="round">
+                <path d="M118 250 L118 100" marker-start="url(#cota-i)" marker-end="url(#cota-i)"/>
+                <path d="M110 100 L136 100" stroke-width="0.9"/>
+                <path d="M314 250 L314 60" marker-start="url(#cota-i)" marker-end="url(#cota-i)"/>
+                <path d="M294 60 L322 60" stroke-width="0.9"/>
+              </g>
+              <g font-family="Caveat, 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive" fill="#3D3A37">
+                <text x="16" y="28" font-size="23" font-weight="700">Si la cubierta es inclinada</text>
+                <text x="222" y="45" font-size="18" text-anchor="middle">cae hacia el sur</text>
+                <text x="108" y="182" font-size="21" fill="#B35400" text-anchor="end">6,0</text>
+                <text x="108" y="200" font-size="17" text-anchor="end">alero</text>
+                <text x="322" y="164" font-size="21" fill="#B35400">7,6</text>
+                <text x="322" y="182" font-size="17">cumbrera</text>
+                <text x="206" y="118" font-size="19" fill="#B35400">15° (27 %)</text>
+                <text x="140" y="272" font-size="16" fill="#595959" text-anchor="middle">sur</text>
+                <text x="290" y="272" font-size="16" fill="#595959" text-anchor="middle">norte</text>
+                <text x="220" y="304" font-size="16" fill="#595959" text-anchor="middle">pendiente con el celular, o las dos alturas</text>
+              </g>
+              <g font-family="Arial, 'Liberation Sans', Helvetica, sans-serif" font-size="15" font-weight="700" text-anchor="middle">
+                <circle cx="180" cy="128" r="12" fill="#FE7801"/><text x="180" y="133" fill="#1A1A1A">12</text>
+                <rect x="145" y="160" width="140" height="50" rx="6" fill="#FE7801"/>
+                <text x="215" y="181" fill="#1A1A1A">No aplica en ABC</text>
+                <text x="215" y="200" fill="#1A1A1A" font-weight="400">es una losa plana</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption>Ejemplo general para cubiertas inclinadas; en ABC no aplica porque es una losa plana. Pendiente = lo que sube ÷ lo que avanza: 1,6 ÷ 6,0 = 27 %, unos 15°.</figcaption>
+        </figure>
+        <div class="kit"><strong>Fotos:</strong> una de cada obstáculo y cuatro desde el centro de la cubierta, hacia el norte, el sur, el oriente y el occidente, para ver edificios vecinos y árboles.</div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-datos">
+    <div class="titulo"><h2 id="t-datos">Datos de entrada</h2></div>
+    <p>Separados según para qué sirven. Lo imprescindible no se puede suponer. Lo demás, si falta, la IA lo supone y lo deja marcado como SUPUESTO en el diseño para verificarlo después.</p>
+    <div class="leyenda-prioridad" aria-label="Prioridad de cada dato">
+      <span><span class="prioridad imprescindible">Imprescindible</span> sin este dato no se puede seguir</span>
+      <span><span class="prioridad recomendado">Recomendado</span> mejora el resultado</span>
+      <span><span class="prioridad">Opcional</span> la IA lo supone</span>
+    </div>
+
+    <div class="grupo">
+      <div class="grupo-cab">
+        <h3>A. Para modelar la cubierta</h3>
+        <span class="nota">Geometría, alturas y orientación: con esto se construye el modelo 3D.</span>
+      </div>
+      <div class="tabla-envoltura">
+        <table>
+          <thead>
+            <tr><th scope="col">Dato</th><th scope="col">Cómo se toma</th><th scope="col">Formato y ejemplo de ABC</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="dato"><strong>Ubicación</strong><span class="prioridad imprescindible">Imprescindible</span><span class="etiquetas"><span class="chip">Sombras</span><span class="chip">Producción</span></span></td>
+              <td>GPS del celular parado en la cubierta, o Google Maps.</td>
+              <td>Latitud y longitud en grados decimales.<span class="ej">ABC: 6,2105 y −75,5850 (Medellín, Guayabal)</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Norte</strong><span class="prioridad imprescindible">Imprescindible</span><span class="etiquetas"><span class="chip">3D</span><span class="chip">Sombras</span><span class="chip">Producción</span></span></td>
+              <td>Brújula del celular, apoyado contra un muro largo.</td>
+              <td>Flecha N en el croquis. Si los muros no están alineados, el rumbo del muro en grados (0° = norte).<span class="ej">ABC: muros alineados con los puntos cardinales</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Contorno y medidas</strong><span class="prioridad imprescindible">Imprescindible</span><span class="etiquetas"><span class="chip">3D</span><span class="chip">Planos</span></span></td>
+              <td>Metro o medidor láser: cada lado y, si no es rectangular, una diagonal.</td>
+              <td>Metros con un decimal, en el croquis. También sirve un polígono de Google Earth (KML).<span class="ej">ABC: 50,0 × 24,0 m</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Tipo de cubierta y pendiente</strong><span class="prioridad imprescindible">Imprescindible</span><span class="etiquetas"><span class="chip">3D</span><span class="chip">Planos</span></span></td>
+              <td>Inclinómetro del celular sobre la superficie y ver hacia dónde escurre el agua.</td>
+              <td>Plana o inclinada; pendiente en grados o en %, y hacia dónde cae.<span class="ej">ABC: losa plana con ≈ 1 % hacia los sumideros</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Obstáculos: ubicación y tamaño</strong><span class="prioridad imprescindible">Imprescindible</span><span class="etiquetas"><span class="chip">3D</span><span class="chip">Planos</span><span class="chip">Sombras</span></span></td>
+              <td>Distancia desde la esquina a lo largo de un muro y distancia al muro más cercano; largo × ancho o diámetro; una foto.</td>
+              <td>En el croquis, con su nombre.<span class="ej">ABC: núcleo 6,0 × 6,0; condensadoras 10,0 × 2,5; claraboya 3,0 × 3,0; dos tanques de Ø 2,0; pararrayos</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Altura de los obstáculos</strong><span class="prioridad recomendado">Recomendado</span><span class="etiquetas"><span class="chip">3D</span><span class="chip">Sombras</span></span></td>
+              <td>Desde la losa, al pie del elemento, hasta su punto más alto. Si está montado sobre otro, también la altura de su base.</td>
+              <td>Metros con un decimal.<span class="ej">ABC: núcleo 3,0; tanques 1,6 con base a 3,0; condensadoras 1,3; claraboya 0,4; pararrayos 3,5</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Antepecho</strong><span class="prioridad recomendado">Recomendado</span><span class="etiquetas"><span class="chip">3D</span><span class="chip">Sombras</span></span></td>
+              <td>Metro desde la losa hasta el borde superior, y el espesor del muro.</td>
+              <td>Metros. Si falta, se supone de 1,0 m.<span class="ej">ABC: 1,0 m de alto y 0,3 m de espesor</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Altura del edificio</strong><span class="prioridad">Opcional</span><span class="etiquetas"><span class="chip">3D</span></span></td>
+              <td>Contar los pisos y medir uno, o medir desde el andén.</td>
+              <td>Pisos × altura de piso.<span class="ej">ABC: 4 pisos × 3,5 m = 14,0 m</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Desagües y accesos</strong><span class="prioridad">Opcional</span><span class="etiquetas"><span class="chip">Planos</span></span></td>
+              <td>Ubicarlos en el croquis.</td>
+              <td>Puntos en el croquis y el lado de cada puerta.<span class="ej">ABC: 5 sumideros; puerta del núcleo hacia el sur</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grupo">
+      <div class="grupo-cab">
+        <h3>B. Para distribuir los equipos y analizar las sombras</h3>
+        <span class="nota">Equipos, espacio disponible y lo que puede tapar el sol.</span>
+      </div>
+      <div class="tabla-envoltura">
+        <table>
+          <thead>
+            <tr><th scope="col">Dato</th><th scope="col">Cómo se toma</th><th scope="col">Formato y ejemplo de ABC</th></tr>
+          </thead>
+          <tbody>
+            <tr class="subgrupo"><td colspan="3">Equipos</td></tr>
+            <tr>
+              <td class="dato"><strong>Módulo solar</strong><span class="prioridad imprescindible">Imprescindible</span><span class="etiquetas"><span class="chip">Eléctrico</span><span class="chip">Planos</span><span class="chip">Producción</span></span></td>
+              <td>Ficha técnica del fabricante en PDF. La cantidad o la potencia objetivo, según el cliente.</td>
+              <td>Marca, referencia y cantidad. De la ficha: Pmax, Voc, Isc, Vmp, Imp, coeficientes de temperatura, largo × ancho y tensión máxima del sistema.<span class="ej">ABC: LONGi LR8-66HVD-650M, 72 módulos de 650 W, 2,382 × 1,134 m</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Inversor</strong><span class="prioridad imprescindible">Imprescindible</span><span class="etiquetas"><span class="chip">Eléctrico</span><span class="chip">Planos</span></span></td>
+              <td>Ficha técnica y manual en PDF.</td>
+              <td>Marca, referencia y cantidad, o que la IA la proponga. Potencia y tensión AC, corriente máxima, ventana MPPT, número de MPPT y entradas, corrientes por MPPT, tensión DC máxima, potencia FV recomendada y calibres admitidos.<span class="ej">ABC: Huawei SUN2000-20KTL-M3, 2 inversores de 20 kW a 220 V</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Estructura</strong><span class="prioridad recomendado">Recomendado</span><span class="etiquetas"><span class="chip">Planos</span><span class="chip">Sombras</span></span></td>
+              <td>Definición del cliente o del proveedor.</td>
+              <td>Tipo (lastrada o coplanar), inclinación, orientación y módulos por mesa.<span class="ej">ABC: lastrada con platinas a 10° hacia el sur, un módulo horizontal por mesa</span></td>
+            </tr>
+            <tr class="subgrupo"><td colspan="3">Espacio y conexión</td></tr>
+            <tr>
+              <td class="dato"><strong>Zonas sin módulos</strong><span class="prioridad recomendado">Recomendado</span><span class="etiquetas"><span class="chip">Planos</span></span></td>
+              <td>Acordarlas con el cliente durante la visita.</td>
+              <td>Terrazas, jardines, pasarelas, servidumbres y retiro junto al borde, en el croquis.<span class="ej">ABC: terraza, dos jardines, pasarela y retiro de 1,2 m</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Punto de conexión</strong><span class="prioridad recomendado">Recomendado</span><span class="etiquetas"><span class="chip">Eléctrico</span></span></td>
+              <td>Visitar el cuarto eléctrico y seguir la ruta de los cables.</td>
+              <td>Tablero o transformador, tensión y longitud aproximada del alimentador.<span class="ej">ABC: TGBT de 220/127 V en el sótano, ≈ 55 m (supuesto)</span></td>
+            </tr>
+            <tr class="subgrupo"><td colspan="3">Sombras</td></tr>
+            <tr>
+              <td class="dato"><strong>Vecinos y árboles</strong><span class="prioridad recomendado">Recomendado</span><span class="etiquetas"><span class="chip">Sombras</span></span></td>
+              <td>Las cuatro fotos desde el centro de la cubierta, con distancia y altura aproximadas.</td>
+              <td>Rumbo, distancia y altura de lo que sobresalga de la cubierta.<span class="ej">ABC: no hay</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Barandas, pérgolas y mobiliario</strong><span class="prioridad">Opcional</span><span class="etiquetas"><span class="chip">3D</span><span class="chip">Sombras</span></span></td>
+              <td>Lo existente se mide; lo nuevo sale de la propuesta.</td>
+              <td>Ubicación, altura y si es calado (tubos, listones).<span class="ej">ABC: baranda de 1,1 m y pérgola de 2,7 m</span></td>
+            </tr>
+            <tr>
+              <td class="dato"><strong>Criterios de diseño</strong><span class="prioridad">Opcional</span><span class="etiquetas"><span class="chip">Eléctrico</span><span class="chip">Sombras</span></span></td>
+              <td>Definición interna del proyecto.</td>
+              <td>Horas sin sombra entre filas, caídas de tensión máximas y rango DC/AC.<span class="ej">ABC: sin sombra de 9 a 15 h; caída DC ≤ 2,0 % y AC ≤ 1,0 %</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="nota">No se mide: el clima del año típico (PVGIS) y la posición del sol salen de las coordenadas. Las temperaturas de diseño se suponen para la ciudad y quedan marcadas para verificar con registros del IDEAM.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-traduccion">
+    <div class="titulo"><h2 id="t-traduccion">Del croquis al modelo</h2></div>
+    <p>La IA lee cada anotación y la escribe en el archivo de diseño. De ese archivo salen el modelo 3D, los planos y las sombras, así que un cambio en el croquis cambia todo de una vez.</p>
+    <div class="traduccion-cab" aria-hidden="true"><span>En el croquis</span><span>·</span><span>En el modelo (diseno.yaml)</span><span>·</span><span>Dónde se ve</span></div>
+    <ol class="traduccion">
+      <li>
+        <div class="mano">núcleo <span class="med">6,0 × 6,0 · h 3,0</span>, a <span class="med">22,0</span> desde la esquina NO, pegado al muro N, puerta al S</div>
+        <span class="flecha" aria-hidden="true"></span>
+        <pre>- nombre: Escaleras y ascensor
+  tipo: nucleo
+  rect: [22, 18, 6, 6]
+  altura_m: 3.0
+  puerta: sur</pre>
+        <span class="flecha" aria-hidden="true"></span>
+        <p class="resultado">Bloque con puerta en el modelo 3D. «Pegado al muro norte» quiere decir que empieza a 24 − 6 = 18 m del muro sur: esa cuenta la hace la IA.</p>
+      </li>
+      <li>
+        <div class="mano">2 tanques <span class="med">Ø 2,0 · h 1,6</span>, encima del núcleo</div>
+        <span class="flecha" aria-hidden="true"></span>
+        <pre>- tipo: tanque
+  circulo: [23.6, 22.5, 1.0]
+  altura_m: 1.6
+  elevacion_m: 3.0</pre>
+        <span class="flecha" aria-hidden="true"></span>
+        <p class="resultado">Cilindros apoyados a 3,0 m. Su tope, a 4,6 m, entra en el cálculo de sombras.</p>
+      </li>
+      <li>
+        <div class="mano">antepecho <span class="med">h 1,0 · espesor 0,3</span></div>
+        <span class="flecha" aria-hidden="true"></span>
+        <pre>sitio:
+  antepecho_m: 0.3
+edificio:
+  antepecho_altura_m: 1.0</pre>
+        <span class="flecha" aria-hidden="true"></span>
+        <p class="resultado">Su sombra explica por qué la fila sur y los extremos de las filas pierden más que las filas del medio. El módulo que más pierde, en la esquina nororiental del arreglo, junto a la bandeja y la baranda, pierde 6,5 % al año.</p>
+      </li>
+      <li>
+        <div class="mano">LONGi 650 W <span class="med">× 72</span>, Huawei 20 kW <span class="med">× 2</span> (fichas en PDF)</div>
+        <span class="flecha" aria-hidden="true"></span>
+        <pre>modulo:
+  nombre: LONGi LR8-66HVD-650M
+  pmax_w: 650
+  voc_v: 49.72
+inversor:
+  nombre: Huawei SUN2000-20KTL-M3
+  num_mppt: 4</pre>
+        <span class="flecha" aria-hidden="true"></span>
+        <p class="resultado">8 strings de 9 módulos y 46,8 kWp, con tensiones, corrientes, cables y protecciones verificados.</p>
+      </li>
+      <li>
+        <div class="mano"><span class="med">6,2105 / −75,5850</span> y la flecha N</div>
+        <span class="flecha" aria-hidden="true"></span>
+        <pre>proyecto:
+  latitud: 6.2105
+  longitud: -75.5850
+estructura:
+  azimut_deg: 180</pre>
+        <span class="flecha" aria-hidden="true"></span>
+        <p class="resultado">Clima del año típico y recorrido del sol de cada mes, para la carta solar, las sombras y el 3D.</p>
+      </li>
+    </ol>
+    <div class="sola">
+      <h3>Lo que la IA hace sola</h3>
+      <ul>
+        <li>Pasa el croquis a coordenadas, arma el modelo 3D y completa lo que falte con supuestos marcados.</li>
+        <li>Descarga el clima del año típico y separa las filas para que no se den sombra de 9 a 15 h.</li>
+        <li>Arma los strings, elige cables y protecciones y verifica tensiones y corrientes.</li>
+        <li>Calcula las sombras de cada hora del año y ubica los paneles donde hay menos.</li>
+        <li>Entrega planos en PDF y DXF, cantidades en Excel, la producción estimada y el modelo 3D.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-resultado">
+    <div class="titulo"><h2 id="t-resultado">El resultado en ABC</h2></div>
+    <p>Todo sale del mismo modelo, versión 01: los paneles quedaron en la franja sur, la más soleada de la cubierta, horizontales sobre las platinas lastradas a 10°, y la terraza donde el núcleo y la pérgola dan sombra.</p>
+    <div class="galeria">
+      <figure>
+        <img src="img/plano_implantacion.png" alt="Plano de implantación A3 de ABC, versión 01: cuatro filas de 18 módulos horizontales en la franja sur, partidas por la pasarela y corridas al oriente para dejar libre el sumidero de la esquina suroccidental, terraza con pérgola frente a la escalera, jardines a los lados y equipos en la franja norte." loading="lazy" width="1220" height="660">
+        <figcaption>Plano de implantación. También sale en PDF y en DXF para abrirlo en cualquier CAD.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/mapa_sombras.png" alt="Mapa de sombras de ABC, versión 01: pérdida anual por sombra sobre la cubierta y el valor de cada módulo, entre 0,6 % y 6,5 %. La fila norte, junto a la baranda, pierde cerca de 5 %; la sur, unos 3 %; las dos del medio, alrededor de 1 %; y los extremos de las filas, más. El módulo marcado, en la esquina nororiental del arreglo, es el que más pierde." loading="lazy" width="1220" height="660">
+        <figcaption>Mapa de sombras: pérdida anual de cada módulo; el promedio es 2,7 %.</figcaption>
+      </figure>
+      <figure class="ancha">
+        <img src="img/estudio_sombras.png" alt="Estudio de sombras de ABC: la cubierta a las 7, 9, 12, 15 y 17 horas del 21 de junio, del 21 de marzo y septiembre, y del 21 de diciembre: en naranja, los módulos con sombra parcial, y en marrón, los que tienen tapado más de la mitad del sol directo." loading="lazy" width="1819" height="794">
+        <figcaption>Estudio de sombras: la cubierta a las 7, 9, 12, 15 y 17 h en junio, marzo y diciembre.</figcaption>
+      </figure>
+    </div>
+    <div class="enlace-3d">
+      <p><strong>Modelo 3D interactivo.</strong> Cada versión trae <code>modelo_3d.html</code>, que se abre en el navegador: recorrido del sol de cada mes, animación del día y mapa anual de sombras sobre la cubierta.</p>
+    </div>
+  </section>
+
+  <p class="pie">Es un prediseño: no reemplaza la ingeniería de detalle ni la simulación en PVsyst para el estimado financiable. El diseño final lo revisa y firma un profesional habilitado, con licencia o matrícula profesional según el país. La Skill verifica con el NEC 2023 en todos los países: la autoridad local dice qué edición, enmiendas o norma propia rige.</p>
+</main>
+
+</body>
+</html>

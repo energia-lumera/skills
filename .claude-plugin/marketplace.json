@@ -1,0 +1,16 @@
+{
+  "name": "lumera-skills",
+  "description": "Skills de LUMERA para energía solar con Claude.",
+  "owner": {
+    "name": "LUMERA"
+  },
+  "plugins": [
+    {
+      "name": "lumera",
+      "source": "./",
+      "description": "Skills de LUMERA para energía solar: prediseño fotovoltaico de cubiertas, del croquis a los planos.",
+      "category": "productivity",
+      "tags": ["solar", "fotovoltaica", "photovoltaic", "pv", "nec-2023", "prediseño"]
+    }
+  ]
+}

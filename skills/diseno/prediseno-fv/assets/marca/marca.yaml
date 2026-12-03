@@ -1,0 +1,7 @@
+# Marca de la Skill para compartir: sin logotipos ni colores.
+#
+# La ficha resumen y los planos salen con el estilo neutro del motor, y el pie de la ficha lleva este crédito.
+# Para que un prediseño salga a nombre de una empresa, su nombre y su logo van en `rotulo` de su diseno.yaml
+# (empresa, logo, color): no hace falta tocar esta carpeta.
+nombre: LUMERA
+credito: Skill de prediseño FV de LUMERA · @energia.lumera

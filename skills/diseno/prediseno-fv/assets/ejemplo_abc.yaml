@@ -1,0 +1,236 @@
+# ============================================================================
+#  PROYECTO ABC — DISEÑO FV (FUENTE ÚNICA DE VERDAD)
+#  Sitio y conexión FICTICIOS, inventados para el ejercicio.
+#  Equipos: LONGi LR8-66HVD-650M y Huawei SUN2000-20KTL-M3 (127/220 V).
+#
+#  Se genera con el motor de la Skill (no lo copies al proyecto):
+#      "<python>" "<skill>/scripts/generar.py" --proyecto "<esta carpeta>" -m "descripción del cambio"
+#
+#  Coordenadas en metros: x hacia el oriente, y hacia el norte,
+#  origen (0, 0) en la esquina suroccidental de la cubierta.
+#  Rectángulos: rect: [x, y, ancho, largo] medidos desde su esquina SW.
+# ============================================================================
+
+proyecto:
+  nombre: ABC
+  cliente: ABC (proyecto ficticio)
+  ubicacion: Medellín, Antioquia (Guayabal)
+  pais: Colombia                           # la norma es el NEC 2023 en todos los países; el país decide el código estructural
+  latitud: 6.2105                          # SUPUESTO: sitio ficticio en Medellín
+  longitud: -75.5850
+  zona_horaria: America/Bogota
+
+sitio:
+  tipo: cubierta plana en concreto de un edificio de 4 pisos (ficticio)
+  poligono: [[0, 0], [50, 0], [50, 24], [0, 24]]
+  retiro_bordes_m: 1.2                     # franja libre junto al antepecho
+  antepecho_m: 0.3                         # espesor del antepecho perimetral (para el dibujo)
+  sumideros: [[1.6, 1.6], [25.0, 0.9], [48.4, 1.6], [1.6, 22.4], [48.4, 22.4]]   # desagües de la losa
+  # Equipos agrupados en una franja sobre el borde norte; el resto de la losa queda libre para módulos.
+  # tipo cambia el dibujo: nucleo, tanque, condensadora, claraboya, pararrayos o inversores.
+  obstaculos:
+    - nombre: Escaleras y ascensor
+      tipo: nucleo
+      rect: [22, 18, 6, 6]                 # núcleo en el borde norte
+      altura_m: 3.0
+      puerta: sur
+      holgura_m: 1.0
+    - nombre: Tanques de agua
+      tipo: tanque
+      circulo: [23.6, 22.5, 1.0]           # sobre la cubierta del núcleo
+      altura_m: 1.6
+      elevacion_m: 3.0                     # base a la altura del techo del núcleo (modelo 3D)
+    - nombre: ""
+      tipo: tanque
+      circulo: [26.4, 22.5, 1.0]
+      altura_m: 1.6
+      elevacion_m: 3.0
+    - nombre: Inversores y tablero FV
+      tipo: inversores
+      rect: [28.5, 19, 4, 3]               # al oriente del núcleo, junto al ducto
+      muro: oeste                          # el lado del rect que da contra la cara oriental del núcleo
+    - nombre: Condensadoras
+      tipo: condensadora
+      rect: [37, 19.5, 10, 2.5]
+      altura_m: 1.3
+      holgura_m: 1.0
+    - nombre: Claraboya
+      tipo: claraboya
+      rect: [9, 19.5, 3, 3]
+      altura_m: 0.4
+      holgura_m: 0.5
+    - nombre: Pararrayos
+      tipo: pararrayos
+      circulo: [3, 21, 0.4]
+      holgura_m: 1.0
+    # Terraza frente a la puerta de la escalera (tipos pergola, mesa, banca y matera)
+    - nombre: Pérgola
+      tipo: pergola
+      rect: [19, 10.5, 12, 4.5]
+    - {nombre: "", tipo: mesa, circulo: [21.2, 12.75, 0.45]}
+    - {nombre: "", tipo: mesa, circulo: [28.8, 12.75, 0.45]}
+    - {nombre: "", tipo: banca, rect: [15.5, 9.4, 2.0, 0.5]}
+    - {nombre: "", tipo: banca, rect: [32.5, 9.4, 2.0, 0.5]}
+    - {nombre: "", tipo: matera, rect: [15.0, 8.3, 2.4, 0.5]}
+    - {nombre: "", tipo: matera, rect: [19.6, 8.3, 2.4, 0.5]}
+    - {nombre: "", tipo: matera, rect: [28.0, 8.3, 2.4, 0.5]}
+    - {nombre: "", tipo: matera, rect: [32.6, 8.3, 2.4, 0.5]}
+    - {nombre: "", tipo: matera, circulo: [15.2, 15.6, 0.4]}
+    - {nombre: "", tipo: matera, circulo: [34.8, 15.6, 0.4]}
+  zonas_excluidas:
+    - nombre: Zona de equipos (sin módulos)
+      rect: [0, 16.5, 50, 7.5]
+    - nombre: Terraza
+      estilo: terraza
+      rect: [14, 8.15, 22, 8.35]           # SUPUESTO: la losa admite uso como terraza (carga viva NSR-10); verificar con el estructural
+    - nombre: Jardín
+      estilo: verde
+      rect: [1.2, 8.15, 12.8, 8.35]
+    - nombre: Jardín
+      estilo: verde
+      rect: [36, 8.15, 12.8, 8.35]
+    - nombre: Franja junto al sumidero
+      rect: [1.2, 0, 0.95, 8.15]           # corre juntas las cuatro filas del oeste: el sumidero SO queda libre (holgura 0,5 m)
+    - nombre: Pasarela de mantenimiento
+      estilo: pasarela
+      rect: [24.4, 0, 1.2, 8.15]           # de la terraza al antepecho sur, entre las dos mitades de paneles
+  barandas:                                # separa la terraza y los jardines de la zona de paneles
+    - [[1.2, 8.0], [24.4, 8.0]]            # 1,15 m más al norte que en v10: su sombra ya casi no alcanza los paneles
+    - [[25.6, 8.0], [48.8, 8.0]]
+
+modulo:
+  nombre: LONGi LR8-66HVD-650M             # 650 W, bifacial vidrio-vidrio
+  ficha: null                              # pendiente: ficha oficial de LONGi en fichas/
+  # Datos de la página del distribuidor Krannich; confirmar con la ficha oficial de LONGi.
+  pmax_w: 650
+  voc_v: 49.72
+  isc_a: 16.54
+  vmp_v: 40.98                             # SUPUESTO: tomado de un resumen de la ficha; confirmar
+  imp_a: 15.86
+  coef_voc_pct_c: -0.20
+  coef_isc_pct_c: 0.050
+  coef_pmax_pct_c: -0.26
+  coef_vmp_pct_c: null                     # si la ficha no lo trae: el de Pmax − el de Isc (supuesto del motor)
+  largo_m: 2.382
+  ancho_m: 1.134
+  tension_max_sistema_v: 1500
+  marco_mm: 30                             # ficha LR8-66HVD: 2382 × 1134 × 30 mm; pinzas de 30 mm
+  largo_cables_m: 1.4                      # ficha LR8-66HVD (BGV03 20260127): cables de ±1400 mm para el módulo horizontal (400/200 mm en vertical)
+  sujecion_desde_extremo_m: 0.55           # platinas bajo el lado largo, en la zona de sujeción del manual de LONGi (método ⑤, +3600/−2400 Pa)
+  bifacial: true                           # bifacial vidrio-vidrio (página de Krannich); sin Isc BNPI ni bifacialidad, el motor supone Isc × 1,10
+
+inversor:
+  nombre: Huawei SUN2000-20KTL-M3          # 20 kW, trifásico 127/220 V
+  ficha: fichas/NFIN0031_FICHA.pdf         # también el manual (NFIN0031_MANUAL.pdf) y la guía rápida
+  pac_kw: 20
+  vac_v: 220                               # 127/220 Vac, 3W/N+PE (también 120/208 Vac)
+  iac_max_a: 58.0                          # corriente máxima de salida a 220 Vac (nominal 52,5 A)
+  eficiencia_pct: 97.2                     # europea (máxima 97,6 %)
+  vdc_max_v: 750
+  mppt_min_v: 200
+  mppt_max_v: 750                          # tensión nominal de entrada 360 V
+  num_mppt: 4
+  entradas_por_mppt: 2                     # 8 entradas en total
+  imax_mppt_a: 26
+  isc_max_mppt_a: 40
+  pdc_max_recomendada_kwp: 30              # potencia FV máxima recomendada
+  seccion_ac_min_mm2: 16                   # manual: cable AC de cobre de 16 a 50 mm²
+  seccion_ac_max_mm2: 50
+  seccion_tierra_min_mm2: 16               # manual: conductor PE de al menos 16 mm²
+  dps_integrado: true                      # ficha: seccionador DC y DPS tipo II en DC y AC incluidos
+  afci: true                               # manual Huawei Issue 28 (20-4-2026): «AFCI Supported», UL 1699B
+  pac_max_kw: 22                           # ficha: potencia activa máxima con cos φ = 1 (tope de la producción)
+  rcd_min_ma: 300                          # manual: si se usa diferencial, de 300 mA o más
+  # Manual: interruptor AC recomendado de 80 A, tripolar, ≥ 500 Vac, uno por inversor.
+
+estructura:
+  tipo: mesas fijas                        # estructura lastrada sobre losa
+  inclinacion_deg: 10
+  azimut_deg: 180                          # 0 = N, 90 = E, 180 = S, 270 = O
+  modulos_en_profundidad: 1                # un solo módulo en la pendiente, horizontal (paisaje)
+  orientacion_modulo: horizontal
+  separacion_entre_modulos_m: 0.02
+  fabricante: Alurack                      # estructura lastrada de inclinación única: módulo horizontal a 10° fijos
+  sistema: platinas                        # filas encadenadas por platinas (extremo bajo, central y extremo alto), sin rieles
+  lastre_bloque_kg: 25                     # bloque de concreto de unos 25 kg (33 × 33 × 10 cm), sobre el pie de cada platina
+
+criterios:
+  objetivo_kwp: null                       # null = llenar el área disponible
+  sin_sombra_desde: "09:00"
+  sin_sombra_hasta: "15:00"
+  pasillo_min_entre_filas_m: 0.677         # Alurack: la platina central deja 677 mm entre filas, con el bloque en el pasillo
+  pasillo_cada_n_filas: 0
+  ancho_pasillo_m: 1.0
+  relacion_dc_ac_min: 1.15
+  relacion_dc_ac_max: 1.35
+  temp_min_ambiente_c: 10                  # SUPUESTO: mínima conservadora para Medellín; verificar con registros IDEAM
+  temp_max_ambiente_c: 35                  # SUPUESTO: máxima de diseño para los cables DC; la media de las máximas del IDEAM en Olaya Herrera es 27,95 °C (agosto 28,70 °C)
+  temp_max_celda_c: 70
+  tension_max_sistema_v: 1000
+  factor_isc: 1.25                         # 690.8(A)(1): 125 % de la Isc
+  caida_tension_dc_max_pct: 2.0            # criterio de diseño, no de la norma: hasta 2 % (decisión del responsable, 28-11-2026)
+  caida_tension_ac_max_pct: 1.0
+  modulos_por_string: 9                    # 9 en horizontal: 8 strings de 5,85 kWp, uno por MPPT (4 por inversor), y los 72 módulos
+  numero_inversores: 2                     # decisión del cliente: dos inversores de 20 kW
+
+electrico:
+  ubicacion_inversores: [30.5, 19.4]       # salida de cables de los inversores, muro oriental del núcleo
+  bandejas:                                # bandeja portacables DC: da la ruta y la longitud de cada string
+    - [[1.5, 7.3], [48.5, 7.3]]                          # entre la fila norte de paneles y la baranda
+    - [[36.3, 7.3], [36.3, 16.8], [28.8, 16.8], [28.8, 19.05]]  # rodea la terraza hasta los inversores
+  factor_recorrido: 1.15
+  secciones_dc_mm2: [4, 6]                 # el manual del inversor admite PV1-F de 4 a 6 mm²
+  bandeja_dc_una_capa: true                # cables FV en una sola capa, separados al menos un diámetro (decisión del responsable)
+  apagado_rapido: null                     # 690.12: obligatorio con el NEC 2023 en edificios; decidir el equipo con el instalador
+  longitud_inversor_tablero_fv_m: 6
+  longitud_alimentador_m: 55               # SUPUESTO: de la cubierta al sótano por el ducto del núcleo
+  punto_conexion: TGBT 220/127 V del edificio (sótano)
+  neutro: true                             # SUPUESTO: red 220/127 V con neutro; inversor en trifásico de 4 hilos
+  resistividad_cu_ohm_mm2_m: 0.0217
+  factor_potencia: 1.0
+  paralelos_max_alimentador: 4
+
+conexion:                                  # datos ficticios e informativos (el script no los usa)
+  operador_red: operador de red local
+  esquema: autogeneración con entrega de excedentes, según la regulación local
+  transformador_edificio: 13,2 kV / 220-127 V, 300 kVA, en el sótano
+  acople: directo al TGBT, porque los inversores salen a 127/220 V
+  medidor: bidireccional en el punto de medición
+
+produccion:
+  fuente_clima: PVGIS
+  albedo: 0.2
+  modelo_temperatura: open_rack_glass_glass   # módulo vidrio-vidrio en estructura abierta
+  perdidas_pct:                            # la ganancia bifacial va aparte: el motor la suma con el albedo de la losa (0,25)
+    suciedad: 3.0
+    sombras: 1.5                           # se reemplaza por la pérdida calculada (sección sombras)
+    desajuste: 1.0
+    cableado: 1.5
+    conexiones: 0.5
+    degradacion_inicial: 1.0
+    disponibilidad: 0.5
+  temp_media_anual_c: 23.05                # IDEAM, normales 1991-2020, aeropuerto Olaya Herrera (27015330, 1490 m)
+
+sombras:                                   # análisis con el año típico de PVGIS, hora por hora
+  calcular: true                           # mapa de sombras, carta solar, estudio de sombras y pérdida por módulo
+  ubicar_modulos: true                     # filas, pasillos y strings donde hay menos sombra
+  usar_en_produccion: true                 # la pérdida calculada reemplaza perdidas_pct.sombras
+  resolucion_m: 0.5                        # malla del mapa de sombras
+  altura_baranda_m: 1.1
+  transmitancia_baranda: 0.7               # baranda de tubos: deja pasar cerca del 70 % de la luz en su sombra
+  perdida_max_modulo_pct: 10               # aviso si algún módulo pierde más que esto por sombra
+
+edificio:                                  # modelo 3D y sombras (antepecho y altura de las mesas)
+  pisos: 4
+  altura_piso_m: 3.5
+  antepecho_altura_m: 1.0
+  altura_estructura_m: 0.15                # borde bajo de los módulos, por debajo (Alurack: 180 mm por arriba, con el marco)
+
+rotulo:                                    # rótulo de los planos A3 y encabezado de la ficha resumen
+  empresa: ""                              # quien elabora el prediseño: va en el rótulo y en la ficha
+  logo: null                               # PNG de su logo, p. ej. fichas/logo.png; sin empresa ni logo va el de la marca
+  codigo: ABC                              # prefijo de los códigos de plano (ABC-FV-PL-01…)
+  elaboro: Prediseño asistido por IA (Claude)
+  reviso: ""                               # profesional habilitado, con licencia o matrícula profesional según el país
+  matricula: ""
+  aprobo: ""

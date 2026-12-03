@@ -1,0 +1,12 @@
+# Versiones exactas con las que se probó el motor 1.1.0 (Python 3.12.10, 3-12-2026).
+# Para repetir un resultado en un entorno aparte:
+#   python -m venv .venv
+#   .venv/Scripts/python -m pip install -r requirements-probado.txt   (en macOS y Linux: .venv/bin/python)
+PyYAML==6.0.4
+ezdxf==1.4.5
+matplotlib==3.11.2
+numpy==2.5.5
+openpyxl==3.1.5
+pandas==3.1.1
+pvlib==0.16.1
+shapely==2.2.0

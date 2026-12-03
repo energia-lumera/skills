@@ -1,0 +1,304 @@
+# ============================================================================
+#  DISEÑO FV — FUENTE ÚNICA DE VERDAD
+#  Todo lo que sale en planos, tablas y cálculos se genera desde este archivo,
+#  con el motor de la Skill (no lo copies a esta carpeta):
+#      "<python>" "<skill>/scripts/generar.py" --proyecto "<esta carpeta>" -m "descripción del cambio"
+#
+#  Coordenadas en metros: x hacia el oriente, y hacia el norte,
+#  origen (0, 0) en la esquina suroccidental de la cubierta.
+#  Rectángulos: rect: [x, y, ancho, largo] medidos desde su esquina SW.
+#
+#  PLANTILLA CON DATOS FICTICIOS: cada valor marcado EJEMPLO es de una bodega
+#  inventada. Reemplázalo por el del proyecto y borra la marca; si no tienes el
+#  dato, deja un valor razonable marcado como supuesto, con de dónde sale.
+# ============================================================================
+
+proyecto:
+  nombre: Cubierta Bodega Ejemplo          # EJEMPLO
+  cliente: Cliente de ejemplo              # EJEMPLO
+  ubicacion: Medellín, Antioquia           # EJEMPLO
+  pais: Colombia                           # EJEMPLO. La norma es el NEC 2023 en todos los países; el país decide el código estructural y, en EE. UU., los pasos de bomberos
+  latitud: 6.2442                          # EJEMPLO. SUPUESTO: coordenadas aproximadas del lugar; confirmar con el GPS o Google Maps
+  longitud: -75.5812                       # EJEMPLO (en Colombia, negativa)
+  zona_horaria: America/Bogota             # la del sitio, con su nombre IANA
+
+sitio:
+  tipo: cubierta plana en concreto         # EJEMPLO (texto informativo: la estructura la decide estructura.tipo)
+  # Contorno de la cubierta. Usa UNA de estas opciones (ver croquis_a_yaml.md, sección 2):
+  #   poligono: [[x, y], ...]       vértices en metros
+  #   archivo: fichas/sitio.kml      polígonos dibujados en Google Earth: el más grande es
+  #                                  la cubierta y los demás se toman como obstáculos
+  #   archivo: fichas/sitio.dxf      polilíneas cerradas en las capas CUBIERTA y OBSTACULOS,
+  #                                  dibujadas con el norte hacia arriba y en metros
+  poligono: [[0, 0], [58, 0], [58, 26], [44, 26], [44, 40], [0, 40]]   # EJEMPLO
+  retiro_bordes_m: 1.5                     # EJEMPLO
+  # pasos_bomberos: ifc                    # pasos de bomberos: ifc (IFC 1205; por defecto en EE. UU.), ninguno (otros países) o un perímetro en m
+  # sumideros: [[1.5, 1.5], [56.5, 1.5]]   # desagües de la losa [x, y]: ni módulos ni estructura a menos de la holgura
+  # holgura_sumideros_m: 0.5               # radio libre alrededor de cada sumidero (0,5 si falta; 0: sin holgura)
+  # faldones:                              # dos faldones o más (solo coplanar): cada uno con su contorno en planta, su pendiente y su caída
+  #   - nombre: Faldón sur
+  #     poligono: [[0, 0], [60, 0], [60, 15], [0, 15]]
+  #     inclinacion_deg: 4.57              # 8 %: atan(0,08)
+  #     azimut_deg: 180                    # hacia donde cae el agua
+  #   - nombre: Faldón norte
+  #     poligono: [[0, 15], [60, 15], [60, 30], [0, 30]]
+  #     inclinacion_deg: 4.57
+  #     azimut_deg: 0
+  obstaculos:                              # altura_m: para las sombras y el modelo 3D (sin ella, la de su tipo o 1 m)
+    - nombre: Tanque de agua               # EJEMPLO
+      tipo: tanque
+      rect: [5, 31, 4, 4]
+      altura_m: 2.0
+      holgura_m: 1.0
+    - nombre: Aire acondicionado           # EJEMPLO
+      tipo: condensadora
+      rect: [24, 15, 7, 3]
+      altura_m: 1.4
+      holgura_m: 1.0
+    - nombre: Claraboya 1                  # EJEMPLO
+      tipo: claraboya
+      rect: [12, 6, 2, 6]
+      altura_m: 0.4
+      holgura_m: 0.5
+    - nombre: Claraboya 2                  # EJEMPLO
+      tipo: claraboya
+      rect: [36, 6, 2, 6]
+      altura_m: 0.4
+      holgura_m: 0.5
+    - nombre: Ducto                        # EJEMPLO
+      rect: [48, 18, 2, 2]
+      altura_m: 1.2
+      holgura_m: 0.8
+    # - nombre: Escotilla                  # con los pasos de la IFC: 4 ft libres alrededor y un paso recto hasta el borde
+    #   tipo: escotilla                    # o ventilacion_humo (ventilación de humo: 4 ft libres alrededor)
+    #   rect: [30, 30, 1, 1]
+  zonas_excluidas:                         # pasillos, servidumbres, áreas reservadas
+    - nombre: Inversores y tablero FV      # EJEMPLO
+      rect: [50, 0, 8, 5]
+
+modulo:
+  nombre: Módulo genérico 550 W            # EJEMPLO: no corresponde a un fabricante real
+  ficha: null                              # PDF guardado en fichas/, p. ej. fichas/modulo.pdf; vacío, la ficha resumen lo deja pendiente
+  pmax_w: 550                              # EJEMPLO
+  voc_v: 49.9                              # EJEMPLO
+  isc_a: 14.0                              # EJEMPLO
+  vmp_v: 41.9                              # EJEMPLO
+  imp_a: 13.13                             # EJEMPLO
+  coef_voc_pct_c: -0.27                    # EJEMPLO
+  coef_isc_pct_c: 0.048                    # EJEMPLO: sin coef_vmp_pct_c, el de Vmp es el de Pmax menos este (supuesto)
+  coef_pmax_pct_c: -0.35                   # EJEMPLO
+  coef_vmp_pct_c: null                     # de la ficha; si no lo trae: el de Pmax − el de Isc (supuesto anotado)
+  fusible_max_serie_a: null                # fusible máximo en serie de la ficha (690.9): con 2 o más strings por MPPT, sin él queda sin verificar
+  bifacial: false                          # true si es bifacial: la Isc de diseño (690.8 y 690.9) sube y, en mesas, la producción suma la ganancia bifacial
+  isc_bnpi_a: null                         # bifacial: Isc BNPI de la ficha (la mejor opción)
+  bifacialidad: null                       # bifacial: fracción de la ficha (0.70 para el 70 %); sin esta ni la BNPI, Isc × 1,10 con AVISO; la producción supone 0,70
+  largo_m: 2.278                           # EJEMPLO
+  ancho_m: 1.134                           # EJEMPLO
+  tension_max_sistema_v: 1500              # EJEMPLO
+  # peso_kg: 28.5                          # peso de la ficha, para la carga sobre la losa (sin él se estima por área)
+  # marco_mm: 30                           # alto del marco: la medida de las pinzas (PL-07)
+  # largo_cables_m: [0.40, 0.20]           # cables de fábrica (+, −) de la ficha, para la orientación del diseño (horizontal: 1.40)
+  # sujecion_desde_extremo_m: 0.55         # pinzas (o platinas) desde el extremo del módulo, según su manual de instalación
+  # zona_sujecion_m: [0.50, 0.60]          # montaje D: la zona de la pinza desde el extremo, del manual del módulo (rieles que cruzan el lado largo)
+
+inversor:
+  nombre: Inversor string genérico 60 kW   # EJEMPLO: no corresponde a un fabricante real
+  ficha: null                              # PDF guardado en fichas/, p. ej. fichas/inversor.pdf; vacío, la ficha resumen lo deja pendiente
+  pac_kw: 60                               # EJEMPLO
+  vac_v: 440                               # EJEMPLO: tensión AC de salida, trifásica
+  iac_max_a: 86.6                          # EJEMPLO
+  eficiencia_pct: 98.5                     # EJEMPLO
+  vdc_max_v: 1100                          # EJEMPLO
+  mppt_min_v: 200                          # EJEMPLO
+  mppt_max_v: 1000                         # EJEMPLO
+  num_mppt: 6                              # EJEMPLO
+  entradas_por_mppt: 2                     # EJEMPLO
+  imax_mppt_a: 30                          # EJEMPLO: corriente máxima de operación por MPPT
+  isc_max_mppt_a: 40                       # EJEMPLO: corriente máxima de cortocircuito por MPPT
+  # pac_max_kw: 66                         # potencia activa máxima de la ficha (tope de la producción); si falta, pac_kw
+  # rcd_min_ma: 300                        # corriente residual mínima de un diferencial, si el manual la pide
+  afci: null                               # detección de arco de la ficha (690.11): true, false o null (sin verificar)
+  # dps_integrado: true                    # si la ficha dice que trae DPS DC (y AC): no hace falta uno DC externo
+  # fusibles_string: true                  # si trae fusibles de string (o van en una caja de strings), cuando 690.9 los pide
+
+estructura:
+  # Losa de concreto plana, sin el proveedor (en cualquier país): una lastrada genérica con rieles, módulo horizontal,
+  # uno en la pendiente, a 10° y con 0,5 m de pasillo, con su SUPUESTO (la predeterminada).
+  # Para la lastrada con platinas de Alurack (si el usuario la pide), otros rieles sobre losa, o coplanar en cubierta
+  # metálica, de panel sándwich, de teja o de fibrocemento (nunca con platinas ni lastre), cambia y borra las líneas que
+  # dice la tabla de convenciones_yaml.md, sección 5.
+  tipo: mesas fijas                        # "mesas fijas" o "coplanar"
+  inclinacion_deg: 10                      # con platinas, 10 fijos: otro valor da ERROR
+  azimut_deg: 180                          # 0 = N, 90 = E, 180 = S, 270 = O
+  modulos_en_profundidad: 1                # un solo módulo en la pendiente (2 = mesas 2V; con platinas, 1)
+  orientacion_modulo: horizontal           # horizontal (paisaje) o vertical (retrato); con platinas, horizontal
+  separacion_entre_modulos_m: 0.02
+  fabricante: Lastrada genérica con rieles # SUPUESTO: estructura lastrada genérica con valores típicos; confirmar con el proveedor local
+  sistema: rieles                          # marcos con rieles a lo largo de la fila, pinzas intermedias y finales (o platinas)
+  # peso_kg_por_modulo: 5                  # estructura por módulo, del proveedor (típico: 5 lastrada, 3 coplanar)
+  # lastre_kg_por_modulo: 60               # lastre por módulo del cálculo de viento del proveedor; con platinas manda el mayor entre este y los bloques
+  # largo_riel_m: 6.0                      # con rieles: barra comercial del riel
+  # vano_max_m: 2.0                        # con rieles: vano máximo entre apoyos, del fabricante
+  # montaje_cubierta: auto                 # coplanar sobre lámina o panel sándwich: auto, el de menos perforaciones (o minirriel_horizontal, minirriel_vertical, riel_en_l, riel_a_correas, riel_a_correas_continuo, riel_sobre_correas)
+  # fabricante_fijacion: Sunfer             # lámina o panel: el de la fijación; da sus tornillos por pieza (cada uno, una perforación)
+  # tornillos_por_pieza: {riel_a_correas: 1}   # de la ficha de la fijación: tornillos por minirriel o por soporte
+  # soporte: minirriel                     # sin montaje_cubierta: minirriel (por defecto, módulo horizontal), riel o correas
+  # desfase_riel_correa_m: 0.06            # montaje D: cuánto queda el riel corrido del tornillo de la L (de su ficha)
+  # distancia_crestas_m: 0.25              # paso de la greca: los minirrieles o los soportes en L van a la cresta más cercana
+
+criterios:
+  # norma: NEC 2023                        # la Skill verifica con el NEC 2023 en todos los países; otra norma o edición da ERROR
+  objetivo_kwp: null                       # null = llenar el área disponible
+  sin_sombra_desde: "09:00"                # sin sombra entre filas en este horario, todo el año
+  sin_sombra_hasta: "15:00"
+  pasillo_min_entre_filas_m: 0.5           # con rieles, 0.5 (con platinas, 0.677, el de su platina central, fijo; coplanar, 0.02)
+  pasillo_cada_n_filas: 0                  # 0 = sin pasillos adicionales (coplanar fuera de una losa: sin el campo, cada 4 filas)
+  # pasillo_cada_m: 4.6                    # coplanar: en lugar de pasillo_cada_n_filas, el largo máximo de un bloque de filas en la pendiente (igual en horizontal y vertical)
+  ancho_pasillo_m: 1.0                     # coplanar fuera de una losa: sin el campo, 0.6
+  # filas_max_sin_pasillo: 4               # coplanar: filas de módulos seguidas sin pasillo; con más, ADVERTENCIA (acceso para mantenimiento)
+  # alinear_columnas: true                 # una sola cuadrícula de columnas por faldón; por defecto en lámina o panel sándwich
+  relacion_dc_ac_min: 1.15
+  relacion_dc_ac_max: 1.35
+  # Temperaturas del sitio: del servicio meteorológico del país (en Colombia, el IDEAM) o de ASHRAE (Handbook —
+  # Fundamentals; para la mínima, la «Extreme Annual Mean Minimum Design Dry Bulb Temperature», como en la nota de 690.7)
+  temp_min_ambiente_c: 10                  # EJEMPLO. SUPUESTO: mínima de la estación meteorológica más cercana; confirmar con sus registros
+  temp_max_ambiente_c: 35                  # EJEMPLO. SUPUESTO: máxima ambiente para la ampacidad DC y AC (artículo 310); confirmar con sus registros
+  temp_max_celda_c: 70
+  tension_max_sistema_v: 1000              # 690.7: 1000 V (600 V en vivienda uni o bifamiliar, ver edificio.uso)
+  factor_isc: 1.25                         # 690.8(A)(1): 125 % de la Isc
+  caida_tension_dc_max_pct: 1.5
+  caida_tension_ac_max_pct: 1.0
+  modulos_por_string: auto                 # o un número fijo
+  numero_inversores: auto                  # o un número fijo
+
+electrico:
+  ubicacion_inversores: [54, 2.5]          # EJEMPLO: x, y (m) donde van inversores y tablero FV
+  # salida_cubierta: [0.5, 0.5]            # inversores fuera de la cubierta: por donde salen los cables DC (ducto, borde o shaft)
+  # bajada_dc_m: 40                        # con salida_cubierta: de ahí hasta los inversores, vertical y horizontal
+  # tubos_dc: por_inversor                # cables DC en tubería: por_inversor (un tubo por inversor, lo usual) o uno (todos juntos)
+  # conexionado_strings: auto              # auto (el de menos cable DC), uno_tras_otro, salto_de_rana o en_u (PL-02 o PL-13)
+  # agrupacion_strings: auto               # auto (en cada faldón, la de menos cable DC), en_orden (serpiente por filas enteras) o por_bloques (cada string en su banda)
+  # salida_ac: [54, 0.5]                   # inversores en la cubierta: por donde baja el alimentador AC (PL-09); sin él, junto al tablero FV
+  # ubicacion_inversores_texto: cuarto eléctrico del primer piso   # con salida_cubierta: dónde van los inversores
+  factor_recorrido: 1.15                   # solo si el motor no encuentra una ruta libre: sobre la distancia en L al inversor
+  # bandejas:                              # recorrido de la bandeja DC [[x, y], ...]; sin ella, el motor propone la ruta (PL-08)
+  #   - [[1.5, 7.3], [48.5, 7.3]]
+  # holgura_cable: 1.05                    # sobre la ruta por la bandeja o por la que propone el motor (conexiones y bajadas)
+  # canalizacion_dc: tuberia               # tuberia o bandeja (por defecto bandeja si hay bandejas)
+  # bandeja_dc_una_capa: false             # true: una capa, cables separados un diámetro: la tabla al aire (criterio del motor)
+  # altura_canalizacion_dc_m: 0.05         # de la canalización DC sobre la cubierta; menos de 0,019 suma 33 °C (310.15(B)(2))
+  # temperatura_terminales_dc_c: 60        # terminales DC: 60 °C salvo certificados a 75 o 90 °C (110.14(C))
+  apagado_rapido: null                     # 690.12: true, false o null (sin verificar); obligatorio en edificios: false es FALLA
+  # apagado_rapido_equipo: Optimizador … (uno por módulo)   # con optimizadores, uno por módulo en las cantidades
+  secciones_dc_mm2: [4, 6, 10]             # cable solar H1Z2Z2-K en mm²; se elige la menor que cumple la caída
+  # calibres_dc_awg: [10, 8, 6]            # solo en EE. UU.: PV Wire (UL 4703) en AWG (12, 10, 8 o 6), en vez de mm²
+  longitud_inversor_tablero_fv_m: 8        # EJEMPLO: por inversor
+  longitud_alimentador_m: 45               # EJEMPLO. SUPUESTO: tablero FV → tablero general, con bajante; confirmar en la visita
+  punto_conexion: Tablero general BT 440 V # EJEMPLO
+  neutro: null                             # true: inversor en trifásico de 4 hilos (con neutro); false: 3 hilos; null: por definir
+  resistividad_cu_ohm_mm2_m: 0.0217        # cobre a 75 °C
+  factor_potencia: 1.0
+  paralelos_max_alimentador: 4
+  # temperatura_terminales_c: 75           # solo si inversor e interruptores están certificados a 75 °C (110.14(C))
+  # altura_canalizacion_ac_m: 0.05         # del ramal AC sobre la cubierta; menos de 0,019 suma 33 °C (310.15(B)(2))
+  # temp_ambiente_alimentador_c: 30        # donde va el alimentador; si falta, la máxima ambiente (criterios.temp_max_ambiente_c)
+  # factor_ajuste_ampacidad: 0.82          # reemplaza la corrección por temperatura y agrupamiento AC que calcula el motor
+  # tuberia: EMT                           # EMT o PVC, para el diámetro de las tuberías
+  # tierra_arreglo: 6 AWG                  # cobre desnudo de la equipotencialización del arreglo y tierra de equipos DC (PL-10)
+  # icc_tgbt_ka: 18                        # cortocircuito en el TGBT: da la capacidad de interrupción (Icu)
+  # tgbt_barraje_a: 400                    # barraje e interruptor principal del TGBT: verifican la regla del 120 %
+  # tgbt_principal_a: 400
+
+produccion:
+  fuente_clima: PVGIS                      # informativo: el clima es siempre el año típico de PVGIS, que se descarga una vez a datos/
+  albedo: 0.2
+  modelo_temperatura: open_rack_glass_polymer   # coplanar: bórralo y el motor usa close_mount_glass_glass, con el supuesto anotado
+  perdidas_pct:
+    suciedad: 3.0                          # % todo el año; o 12 valores, de enero a diciembre ([2.0, 2.5, ...]); o lluvia: el perfil sale de la lluvia del sitio
+    sombras: 1.5                           # se reemplaza por la pérdida calculada (sección sombras)
+    desajuste: 1.5
+    cableado: 1.5
+    conexiones: 0.5
+    degradacion_inicial: 1.5
+    disponibilidad: 0.5
+    # estructura_trasera: 5                # módulo bifacial en mesas: sombra de la estructura sobre la cara trasera (5 % si falta)
+  # albedo_cubierta: 0.25                  # módulo bifacial: albedo de la cubierta bajo el arreglo; si falta, el típico de edificio.acabado_cubierta (sin ninguno, 0,25)
+  # incertidumbre_recurso_pct: 5           # P90 (estimación): incertidumbre del recurso solar, valor típico
+  # incertidumbre_modelo_pct: 4            # P90 (estimación): incertidumbre del modelo, valor típico
+  # Con suciedad: lluvia (modelo de Kimber con la lluvia diaria de NASA POWER; sin internet, 3 % todo el año):
+  # suciedad_tasa_dia_pct: 0.05            # pérdida que suma cada día sin lluvia (medida en California)
+  # suciedad_umbral_lluvia_mm: 6           # lluvia del día, en mm, que limpia los módulos
+  # suciedad_dias_gracia: 0                # días después de la lluvia en que no se ensucian
+  # suciedad_residual_pct: 0.5             # pérdida que queda después de limpiar
+  # suciedad_piso_pct: 0.5                 # pérdida mínima de cada mes: el modelo subestima los climas lluviosos
+  # lavados: ["07-01"]                     # fechas de lavado de los módulos (MM-DD), cada año
+  # temp_media_anual_c: 23.0               # media anual de la estación más cercana (en Colombia, el IDEAM): ajusta la temperatura del año típico
+  # degradacion_anual_pct: 0.4             # de la ficha (garantía lineal): da también la energía promedio de la vida útil
+  # vida_util_anos: 25
+
+sombras:                                   # análisis con el año típico de PVGIS, hora por hora
+  calcular: true                           # mapa de sombras, carta solar, estudio de sombras y pérdida por módulo
+  ubicar_modulos: true                     # filas y strings donde hay menos sombra (con platinas, el pasillo no cambia)
+  usar_en_produccion: true                 # la pérdida calculada reemplaza perdidas_pct.sombras
+  resolucion_m: 0.5                        # malla del mapa de sombras
+  altura_baranda_m: 1.1                    # si hay barandas en sitio.barandas
+  transmitancia_baranda: 0.7               # baranda de tubos: deja pasar cerca del 70 % de la luz en su sombra
+  perdida_max_modulo_pct: 10               # aviso si algún módulo pierde más que esto por sombra; con ubicar_modulos, esa posición queda libre
+
+edificio:                                  # modelo 3D y sombras (antepecho y altura de las mesas)
+  pisos: 2                                 # EJEMPLO: solo para el modelo 3D y las vistas
+  altura_piso_m: 4.5                       # EJEMPLO
+  antepecho_altura_m: 0.5                  # EJEMPLO: antepecho bajo de bodega; 0 si no hay (con menos de 1,0 m, pendiente de protección contra caídas)
+  altura_estructura_m: 0.3                 # borde bajo del módulo, por debajo: con platinas 0,15 (0,18 m por arriba con un marco de 30 mm); con rieles 0,3; coplanar 0,1
+  # acabado_cubierta: concreto             # módulo bifacial: concreto, membrana blanca, grava oscura o blanca, lámina, lámina blanca o asfalto (da el albedo bajo el arreglo)
+  # carga_admisible_kg_m2: 30              # carga muerta adicional que admite la losa (o la cubierta), según el estructural
+  # cubierta: losa de concreto             # losa de concreto, metalica, panel sandwich, teja o fibrocemento: platinas y lastre, solo en losa
+  # nucleo_panel: PIR de 50 mm             # panel sándwich: EPS, PUR, PIR o lana de roca (ante el fuego, para la aseguradora)
+  # espesor_chapa_mm: 0.5                  # lámina o panel sándwich: chapa superior, para la fijación (0,5 o menos: manda el arranque del tornillo)
+  # separacion_correas_m: 1.5              # lámina o panel sándwich: correas, para el ingeniero estructural y el montaje con rieles a las correas
+  # primera_correa_m: 0.2                  # de la canal a la primera correa, en la pendiente (sin ella, en la canal)
+  # uso: oficinas                          # vivienda unifamiliar o bifamiliar: 690.7 limita la tensión DC a 600 V
+  # pararrayos: true                       # (o un obstáculo de tipo pararrayos, con altura_m): DPS del capítulo 12 (NFPA 780) y su zona en PL-15
+
+# monitoreo:                               # PL-14: todo opcional; sin la sección, el motor elige solo y anota los supuestos
+#   arquitectura: auto                     # auto (1 inversor: dongle; 2 o más: registrador), registrador o dongle
+#   registrador: Huawei SmartLogger3000A   # EJEMPLO: el registrador de datos del fabricante del inversor
+#   dongle: null                           # el dongle de comunicación del inversor, con arquitectura: dongle
+#   equipos_max_bus: 20                    # inversores por bus RS-485, de la ficha del registrador
+#   largo_max_bus_m: 1000                  # largo máximo de un bus RS-485 (TIA-485)
+#   puertos_rs485: 3                       # puertos RS-485 del registrador
+#   dongle_max_equipos: 10                 # con dongle y 2 o más inversores: equipos que admite el maestro (Huawei: 10)
+#   ubicacion_registrador: punto_conexion  # punto_conexion (interior, junto al TGBT y el router) o tablero_fv
+#   medidor: true                          # medidor del monitoreo, con sus 3 TC en el punto de conexión
+#   limitar_exportacion: false             # true si el operador de red pide limitar la exportación (necesita el medidor)
+#   longitud_router_m: 20                  # del registrador (o del inversor con dongle) al router; sin él, Ethernet SIN VERIFICAR
+#   longitud_medidor_m: 5                  # del medidor del monitoreo al registrador
+
+# rayos:                                   # PL-15 (NFPA 780-2026): todo opcional; sin densidad, evaluación SIN VERIFICAR y sin diseño
+#   densidad_rayos: 5.2                    # EJEMPLO: NG, destellos a tierra por km² y año, de una red local o de NASA LIS/OTD (convertida)
+#   fuente_densidad: red de detección local  # de dónde sale la densidad (sin ella, un AVISO)
+#   densidad_puntos: null                  # NSG, si se tiene; sin él, 1,7 × NG
+#   ubicacion: aislado                     # rodeado_mas_altos, rodeado_igual_o_menor, aislado o aislado_colina
+#   estructura: metalica                   # metalica, no_metalica o combustible (sin el campo, según la cubierta)
+#   cubierta: metalica                     # metalica, no_metalica o combustible (sin el campo, según la cubierta)
+#   contenido: estandar                    # bajo_valor, estandar, alto_valor, excepcional o irremplazable
+#   ocupacion: normal                      # desocupada, normal o dificil_evacuar
+#   consecuencias: ninguna                 # ninguna, continuidad o ambiental
+#   disenar: auto                          # auto (si se recomienda y no hay pararrayos), si o no
+#   altura_punta_m: null                   # sin ella, la menor de 0,61 a 1,83 m con la que la esfera de 45 m no toca el arreglo
+#   material: auto                         # auto (aluminio sobre lámina o panel; cobre sobre losa y teja), aluminio o cobre
+#   fijacion: adhesiva                     # adhesiva (sin perforar) o atornillada (sus huecos se suman a las perforaciones)
+#   bajantes: auto                         # o una lista de puntos [x, y] sobre el perímetro
+#   anillo: true                           # anillo de cobre que une las varillas, a 1 m de los muros
+#   longitud_varilla_m: 3.0                # largo de cada varilla de puesta a tierra
+
+rotulo:                                    # rótulo de los planos A3 y encabezado de la ficha resumen
+  empresa: ""                              # quien elabora el prediseño: va en el rótulo y en la ficha
+  logo: null                               # PNG de su logo, p. ej. fichas/logo.png; sin empresa ni logo va el de la marca; ninguno: emblema neutro
+  logo_fondo: null                         # color detrás del logo, para logos blancos
+  color: null                              # color de la barra de acento y del emblema, entre comillas ("#1F4E78"); por defecto azul oscuro
+  codigo: null                             # prefijo de los códigos de plano; null usa el nombre del proyecto
+  elaboro: Prediseño asistido por IA (Claude)
+  reviso: ""                               # profesional habilitado que revisa, con licencia o matrícula profesional según el país
+  matricula: ""                            # matrícula o licencia profesional de quien revisa
+  aprobo: ""

@@ -1,0 +1,5 @@
+# Los paquetes de cada versión (el .skill, el manual y el ejemplo) se suben a la página de versiones, no al repositorio.
+dist/
+__pycache__/
+*.pyc
+.venv/

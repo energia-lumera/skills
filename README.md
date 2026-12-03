@@ -1,0 +1,166 @@
+<p align="center">
+  <img src="assets/banner.png" alt="LUMERA · Skills para energía solar: del croquis a los planos, con Claude" width="100%">
+</p>
+
+# Skills de LUMERA para energía solar
+
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.1.0-B58A4A?labelColor=0B0B0C)
+![Licencia](https://img.shields.io/badge/licencia-MIT-B58A4A?labelColor=0B0B0C)
+![Probada en](https://img.shields.io/badge/probada%20en-Claude%20Code-B58A4A?labelColor=0B0B0C)
+
+Skills para que Claude haga contigo trabajo real de energía solar: medir una cubierta, prediseñar el sistema y entender cada cifra antes de llevarla a obra.
+
+Cada Skill trabaja con datos que puedes revisar: marca lo que supuso, dice qué norma verificó y separa lo calculado de lo que falta confirmar. Es una herramienta para aprender y para trabajar mejor, no un reemplazo de quien firma el diseño.
+
+> **English summary below.** These skills currently speak Spanish first, but Claude answers in your language.
+
+---
+
+## Instalación (en 30 segundos)
+
+Elige una sola forma por equipo. Si instalas las dos, tendrás la Skill dos veces.
+
+### 1. Consigue las Skills
+
+<details>
+<summary><b>Claude Code, como plugin</b> (recomendado: se actualiza desde aquí)</summary>
+
+En una sesión de Claude Code escribe, uno a la vez:
+
+```
+/plugin marketplace add energia-lumera/skills
+/plugin install lumera@lumera-skills
+```
+
+Abre una sesión nueva. La Skill queda como `/lumera:prediseno-fv`, y Claude también la usa sola cuando le pides algo de paneles solares sobre una cubierta.
+
+Para recibir las versiones nuevas, activa la actualización automática de este marketplace en `/plugin`, pestaña *Marketplaces*.
+
+</details>
+
+<details>
+<summary><b>Claude Code, copiando la carpeta</b></summary>
+
+1. Descarga `prediseno-fv-1.1.0.skill` de la [página de versiones](https://github.com/energia-lumera/skills/releases). Es un ZIP.
+2. En Windows (PowerShell):
+
+   ```powershell
+   $zip = "$env:TEMP\prediseno-fv.zip"
+   Copy-Item "$env:USERPROFILE\Downloads\prediseno-fv-1.1.0.skill" $zip -Force
+   Expand-Archive $zip "$env:USERPROFILE\.claude\skills" -Force
+   ```
+
+   En macOS o Linux:
+
+   ```bash
+   unzip ~/Downloads/prediseno-fv-1.1.0.skill -d ~/.claude/skills
+   ```
+
+3. Comprueba que existe `~/.claude/skills/prediseno-fv/SKILL.md` y abre una sesión nueva.
+
+</details>
+
+<details>
+<summary><b>App de Claude</b> (claude.ai, escritorio o web): sin probar todavía</summary>
+
+Sube el mismo `.skill` en *Customize → Skills*, con la ejecución de código activada. Ese camino aún no se ha probado con esta Skill: el motor necesita librerías de Python y descargar el clima de PVGIS, y allí pueden faltar.
+
+</details>
+
+### 2. Python
+
+La Skill usa Python 3.10 o superior. En el primer uso revisa las librerías y te pide permiso antes de instalarlas en su propio entorno (`~/.prediseno-fv/venv`, unos 450 MB), sin tocar el Python de tus otros programas.
+
+### 3. Listo
+
+Pídele a Claude, por ejemplo:
+
+> Necesito el prediseño solar de esta cubierta. Te adjunto el croquis de la visita y las fichas del módulo y del inversor. /prediseno-fv
+
+El [manual de uso](https://github.com/energia-lumera/skills/releases) explica cada paso, qué datos llevar a la visita y cómo leer los resultados.
+
+---
+
+## Por qué existen estas Skills
+
+### 1. Del croquis a los planos se van días
+
+**El problema:** una visita deja un croquis a mano, unas fotos y unas medidas. Pasarlo a planos, cálculo eléctrico, sombras y producción toma días de CAD y hojas de cálculo, y cada cambio obliga a rehacer buena parte.
+
+**La solución:** `prediseno-fv` lleva el croquis a un solo archivo, `diseno.yaml`, y un motor genera todo desde ahí: hasta 16 planos, la memoria de cálculo, las cantidades, el modelo 3D y la ficha resumen.
+
+### 2. Cifras que nadie puede revisar
+
+**El problema:** un número sin fuente no se puede discutir. «Caben 72 paneles» o «salen 73 MWh al año» no dicen de dónde vienen.
+
+**La solución:** cada cifra dice qué es. La producción es una **simulación** con el año típico de PVGIS; la carga sobre la losa, una **estimación**; cada dato que falta queda como `SUPUESTO` para confirmar. Las verificaciones salen en cuatro grupos (OK, advertencias, fallas y **sin verificar**), y sin verificar nunca cuenta como cumple.
+
+### 3. Cada cambio, empezar de nuevo
+
+**El problema:** «¿y con un solo inversor?» no debería costar otra tarde.
+
+**La solución:** lo pides con palabras y sale una versión nueva, con su propio juego de planos. Las anteriores quedan en el historial, para comparar.
+
+### 4. Lo que el croquis no dice
+
+**El problema:** la norma, la estructura, las sombras de un tanque o el paso de los cables se deciden con datos que no siempre están.
+
+**La solución:** la Skill te dice qué falta, qué supuso y qué hay que confirmar en obra. Verifica con el NEC 2023 (NFPA 70) y, para los rayos, con la NFPA 780-2026. Cada país, estado o ciudad adopta su propia edición o norma: lo confirma la autoridad local.
+
+---
+
+## Las Skills
+
+### Diseño
+
+- **[prediseno-fv](skills/diseno/prediseno-fv/SKILL.md)** `1.1.0`: el prediseño fotovoltaico de una cubierta (losa, lámina, panel sándwich o bodega), desde un croquis de campo y las fichas de los equipos, hasta los planos en PDF, PNG y DXF, el cálculo eléctrico, la producción, las sombras hora a hora y el modelo 3D. Cada cambio sale como una versión nueva.
+
+### Finanzas
+
+- **Evaluación financiera**: pronto. Lo económico (ahorro, retorno, valor de los excedentes) va aparte, en su propia Skill.
+
+---
+
+## Qué entrega `prediseno-fv`
+
+En cada versión del proyecto:
+
+- **Planos A3** en PDF y PNG, de PL-00 a PL-15: portada e índice, implantación, strings, unifilar, mapa de sombras, detalles, vistas 3D, estructura con el detalle de sus piezas, cableado DC y AC, puesta a tierra, rótulos, cuadros de cables, conexionado de módulos, comunicaciones y protección contra descargas atmosféricas.
+- **Ficha resumen** y **memoria de cálculo** en PDF.
+- **Cantidades** en Excel y la implantación en **DXF** para CAD.
+- **Modelo 3D** interactivo y el estudio de sombras.
+
+### El ejemplo: el edificio ABC
+
+Un proyecto completo de un edificio ficticio en Medellín, en la [página de versiones](https://github.com/energia-lumera/skills/releases) (`ABC_FV-ejemplo-1.1.0.zip`):
+
+| Versión | Cambio | Módulos | Potencia | Inversores | Energía (simulación, año 1) |
+|---|---|---|---|---|---|
+| v01 | Prediseño inicial | 72 × 650 W | 46,8 kWp | 2 × 20 kW | 73,5 MWh/año |
+| v02 | «Con un solo inversor» | 36 × 650 W | 23,4 kWp | 1 × 20 kW | 37,4 MWh/año |
+
+## Límites
+
+Es un **prediseño**. No reemplaza la ingeniería de detalle, una simulación financiable (por ejemplo en PVsyst) ni la firma de un profesional habilitado según el país. Las cifras de energía son simulaciones; las de estructura y carga, estimaciones. Revisa siempre los supuestos antes de construir.
+
+---
+
+## English summary
+
+**LUMERA skills for solar energy**: Agent Skills that help Claude do real solar work with you.
+
+- **prediseno-fv `1.1.0`** turns a hand-drawn roof sketch and the equipment datasheets into a rooftop PV pre-design: up to 16 drawings, PL-00 to PL-15 (PDF, PNG and DXF), electrical checks against the NEC 2023, lightning protection per NFPA 780-2026, hourly shading, yearly energy simulated with PVGIS, bills of quantities and an interactive 3D model. Every change you ask for becomes a new version.
+- **Install (Claude Code):** `/plugin marketplace add energia-lumera/skills`, then `/plugin install lumera@lumera-skills`. Or download the `.skill` file from [Releases](https://github.com/energia-lumera/skills/releases) and unzip it into `~/.claude/skills`.
+- **Language:** the skill and its outputs are written in Spanish; Claude talks to you in your language. Labels can be bilingual (Spanish and English) for projects in the United States.
+- **It is a pre-design**, not a construction document: a licensed professional must review and sign the final design.
+- **Coming soon:** a financial evaluation skill.
+
+---
+
+## Licencia y crédito
+
+[MIT](LICENSE): puedes usar, cambiar y compartir estas Skills, también en tu trabajo, conservando el aviso de la licencia. La ficha resumen lleva en su pie el crédito «Skill de prediseño FV de LUMERA».
+
+Hecho por **LUMERA** · Energía en claro · [Instagram](https://www.instagram.com/energia.lumera/) · [TikTok](https://www.tiktok.com/@energia.lumera) · [YouTube](https://www.youtube.com/channel/UCH85DpUVFdPxOHiM71tf8mQ)
+
+¿Encontraste un error o tienes una idea? Lee [cómo contribuir](CONTRIBUTING.md).
