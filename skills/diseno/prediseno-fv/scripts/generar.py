@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import hashlib
 import io
 import json
 import math
@@ -80,7 +81,7 @@ for _flujo in (sys.stdout, sys.stderr):  # también los errores: en Windows sal�
     except (AttributeError, ValueError):
         pass
 
-VERSION_MOTOR = "1.1.0"
+VERSION_MOTOR = "1.2.0"
 ZONA_PREDETERMINADA = "America/Bogota"     # si el diseño no trae proyecto.zona_horaria (con un AVISO)
 MOTOR = Path(__file__).resolve().parent   # dónde está este script (y, en la Skill, ../assets)
 RAIZ = MOTOR                              # carpeta del proyecto: main() la fija con fijar_proyecto()
@@ -1569,6 +1570,280 @@ def leer_texto(ruta):
 
 
 # ----------------------------------------------------------------------------
+# 1.2.0: el catálogo de equipos verificado
+# ----------------------------------------------------------------------------
+# Los campos que el motor toma de un equipo del catálogo (references/catalogo_equipos.md). Si el catálogo trae otros,
+# no se usan.
+CAMPOS_CATALOGO = {
+    "modulo": ("pmax_w", "voc_v", "isc_a", "vmp_v", "imp_a", "coef_voc_pct_c", "coef_isc_pct_c", "coef_pmax_pct_c",
+               "coef_vmp_pct_c", "fusible_max_serie_a", "bifacial", "isc_bnpi_a", "bifacialidad", "largo_m",
+               "ancho_m", "peso_kg", "tension_max_sistema_v", "marco_mm", "sujecion_desde_extremo_m"),
+    "inversor": ("pac_kw", "pac_max_kw", "eficiencia_pct", "vdc_max_v", "mppt_min_v", "mppt_max_v", "num_mppt",
+                 "entradas_por_mppt", "imax_mppt_a", "isc_max_mppt_a", "pdc_max_recomendada_kwp",
+                 "seccion_ac_min_mm2", "seccion_ac_max_mm2", "seccion_tierra_min_mm2", "rcd_min_ma", "dps_integrado",
+                 "afci", "fusibles_string"),
+}
+# Del inversor: los de cada tensión AC (variantes_ac). pac_kw, si la potencia baja a esa tensión (un Fronius Primo
+# 15.0-1 da 13,75 kW a 208 V): entonces manda la de la variante elegida.
+POR_TENSION_CATALOGO = ("vac_v", "iac_max_a", "eficiencia_pct", "pac_kw")
+RAIZ_CATALOGO, SELLO_CATALOGO = "catalogo.yaml", "sello.json"
+_CATALOGO = {}   # lo que esta corrida tomó del catálogo, por sección: lo copian resumen.json, resumen.md y la memoria
+
+
+def _mismo_valor(a, b):
+    """Dos valores del diseño y del catálogo son el mismo: números con tolerancia, listas elemento a elemento."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return isinstance(a, bool) and isinstance(b, bool) and a == b
+    if isinstance(a, (list, tuple)) or isinstance(b, (list, tuple)):
+        la, lb = (list(x) if isinstance(x, (list, tuple)) else [x] for x in (a, b))
+        return len(la) == len(lb) and all(_mismo_valor(x, y) for x, y in zip(la, lb))
+    try:
+        return math.isclose(float(a), float(b), rel_tol=1e-9, abs_tol=1e-12)
+    except (TypeError, ValueError):
+        return str(a).strip() == str(b).strip()
+
+
+def _valor_catalogo(e):
+    return e.get("valor") if isinstance(e, dict) else None
+
+
+def carpeta_catalogo(cfg):
+    """(carpeta, configuración) del catálogo de proyecto.catalogo_equipos: la carpeta, relativa a la del proyecto si
+    no es absoluta, y su catalogo.yaml (fichas: dónde están los PDF; indice: el del buscador), si lo trae."""
+    txt = str(cfg["proyecto"]["catalogo_equipos"]).strip()
+    carpeta = Path(txt).expanduser()
+    if not carpeta.is_absolute():
+        carpeta = RAIZ / carpeta
+    if not carpeta.is_dir():
+        sys.exit(f"ERROR: proyecto.catalogo_equipos: no existe la carpeta {txt}")
+    conf = {}
+    if (carpeta / RAIZ_CATALOGO).exists():
+        try:
+            conf = yaml.safe_load(leer_texto(carpeta / RAIZ_CATALOGO)) or {}
+        except yaml.YAMLError as ex:
+            sys.exit(f"ERROR: el {RAIZ_CATALOGO} del catálogo no se puede leer como YAML: "
+                     f"{getattr(ex, 'problem', None) or ex}")
+    return carpeta, (conf if isinstance(conf, dict) else {})
+
+
+def equipos_catalogo(carpeta):
+    """{código: [(ruta, datos)]} de los equipos del catálogo: un YAML por equipo, en cualquier subcarpeta. Un equipo sin
+    código se nombra por su archivo, sin «.yaml»."""
+    equipos = {}
+    for ruta in sorted(carpeta.rglob("*.yaml")):
+        if ruta.parent == carpeta and ruta.name == RAIZ_CATALOGO:
+            continue
+        try:
+            datos = yaml.safe_load(leer_texto(ruta))
+        except yaml.YAMLError as ex:
+            sys.exit(f"ERROR: {ruta.relative_to(carpeta).as_posix()}, del catálogo, no se puede leer como YAML: "
+                     f"{getattr(ex, 'problem', None) or ex}")
+        if not isinstance(datos, dict) or not datos.get("tipo"):
+            continue
+        clave = str(datos["codigo"]).strip() if datos.get("codigo") not in (None, "") else ruta.stem
+        equipos.setdefault(clave, []).append((ruta, datos))
+    return equipos
+
+
+def aplicar_catalogo(cfg):
+    """1.2.0: completa modulo e inversor con su equipo del catálogo verificado (modulo.catalogo e inversor.catalogo,
+    con la carpeta en proyecto.catalogo_equipos). Toma solo los campos que el diseño no escribe; si el diseño escribe
+    otra cifra, queda la del diseño con un AVISO. Se detiene con un ERROR si el código no está, está repetido, es de
+    otro tipo de equipo, está marcado «no-usar» o no pasó la verificación (sello.json), o si el inversor trae varias
+    tensiones AC y el diseño no dice cuál. Copia la ficha del equipo a fichas/ del proyecto. Lo que tomó, con la
+    página y la cita de cada cifra, queda en _CATALOGO."""
+    _CATALOGO.clear()
+    pedidos = [(sec, str(cfg[sec]["catalogo"]).strip()) for sec in ("modulo", "inversor")
+               if isinstance(cfg.get(sec), dict) and cfg[sec].get("catalogo") not in (None, "")]
+    if not pedidos:
+        return
+    if not isinstance(cfg.get("proyecto"), dict) or not cfg["proyecto"].get("catalogo_equipos"):
+        sec, codigo = pedidos[0]
+        sys.exit(f"ERROR: {sec}.catalogo: {codigo}, pero falta proyecto.catalogo_equipos, la carpeta del catálogo")
+    carpeta, conf = carpeta_catalogo(cfg)
+    equipos = equipos_catalogo(carpeta)
+    sello = None
+    if (carpeta / SELLO_CATALOGO).exists():
+        try:
+            sello = json.loads((carpeta / SELLO_CATALOGO).read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            print(f"AVISO: el {SELLO_CATALOGO} del catálogo no se puede leer: sus cifras van sin verificar contra las "
+                  f"fichas")
+    else:
+        print(f"AVISO: el catálogo no tiene {SELLO_CATALOGO}: sus cifras no se comprobaron contra las fichas")
+    for sec, codigo in pedidos:
+        equipo = "módulo" if sec == "modulo" else "inversor"
+        hallados = equipos.get(codigo, [])
+        if not hallados:
+            sys.exit(f"ERROR: {sec}.catalogo: {codigo} no está en el catálogo. Revisa el código o, sin él, pon los "
+                     f"datos de la ficha del {equipo}")
+        if len(hallados) > 1:
+            sys.exit(f"ERROR: {sec}.catalogo: {codigo} está repetido en el catálogo ("
+                     + ", ".join(r_.relative_to(carpeta).as_posix() for r_, _ in hallados) + ")")
+        ruta, d = hallados[0]
+        rel = ruta.relative_to(carpeta).as_posix()
+        if str(d.get("tipo") or "").strip() != sec:
+            sys.exit(f"ERROR: {sec}.catalogo: {codigo} no es un {equipo} en el catálogo (tipo: {d.get('tipo')})")
+        nota = " ".join(str(d.get("nota") or "").split())
+        if str(d.get("estado") or "").strip() == "no-usar":
+            sys.exit(f"ERROR: {sec}.catalogo: {codigo} está marcado «no-usar» en el catálogo"
+                     + (f": {nota}" if nota else "")
+                     + f" No uses sus cifras ni las escribas a mano: pide la ficha correcta o elige otro {equipo}")
+        huella = hashlib.sha256(ruta.read_bytes()).hexdigest()
+        verificado, de_imagen, a_ojo = None, [], []
+        if sello is not None:
+            s = (sello.get("equipos") or {}).get(rel)
+            if s is None:
+                print(f"AVISO: {sec}.catalogo: {codigo} no está en el {SELLO_CATALOGO} del catálogo: sus cifras no se "
+                      f"comprobaron contra la ficha")
+            elif s.get("estado") in ("con fallas", "no-usar"):
+                sys.exit(f"ERROR: {sec}.catalogo: {codigo} no pasó la verificación del catálogo ({s.get('estado')} en "
+                         f"{SELLO_CATALOGO}). No uses sus cifras: corrige el catálogo y verifícalo, o pon los datos de "
+                         f"la ficha")
+            elif s.get("sha256") != huella:
+                print(f"AVISO: {sec}.catalogo: {codigo} cambió después de verificarlo (el {sello.get('verificado')}): "
+                      f"vuelve a verificar el catálogo")
+            else:
+                verificado = sello.get("verificado")
+                de_imagen = [str(x) for x in (s.get("de_imagen") or [])]
+                if de_imagen:
+                    print(f"AVISO: {sec}.catalogo: {codigo} trae {len(de_imagen)} cifras leídas de una imagen de la "
+                          f"ficha ({', '.join(de_imagen)}): se revisaron a ojo, no con su texto")
+                # Lo demás que quedó a ojo: una columna que el verificador no ubica o la identidad de una ficha que es
+                # imagen (sello de la 1.2.0 en adelante; uno anterior no lo trae).
+                a_ojo = [str(x) for x in (s.get("a_ojo") or [])]
+                if a_ojo:
+                    print(f"AVISO: {sec}.catalogo: {codigo} trae {len(a_ojo)} datos revisados a ojo ({', '.join(a_ojo)}): "
+                          f"el verificador no pudo ubicarlos en la ficha")
+        campos = dict(d.get("campos") or {})
+        if sec == "inversor" and d.get("variantes_ac"):
+            variantes = [v for v in d["variantes_ac"] if isinstance(v, dict)]
+            tensiones = [_valor_catalogo(v.get("vac_v")) for v in variantes]
+            txt_t = " o ".join(fmt(t, 0) for t in tensiones if t is not None) + " V"
+            pedida = cfg[sec].get("vac_v")
+            if pedida is None:
+                if len(variantes) > 1:
+                    sys.exit(f"ERROR: inversor.catalogo: {codigo} tiene varias tensiones AC en el catálogo ({txt_t}): "
+                             f"escribe inversor.vac_v con la de la red del proyecto")
+                elegida = variantes[0]
+            else:
+                elegida = next((v for v, t in zip(variantes, tensiones) if t is not None and _mismo_valor(t, pedida)),
+                               None)
+                if elegida is None:
+                    sys.exit(f"ERROR: inversor.vac_v: {pedida} V no es una tensión de {codigo} en el catálogo "
+                             f"({txt_t})")
+            for k in POR_TENSION_CATALOGO:
+                if k in elegida:
+                    campos[k] = elegida[k]
+        claves = CAMPOS_CATALOGO[sec] + (tuple(k for k in POR_TENSION_CATALOGO if k not in CAMPOS_CATALOGO[sec])
+                                         if sec == "inversor" else ())
+        usados, distintos = {}, []
+        for k in claves:
+            e = campos.get(k)
+            v = _valor_catalogo(e)
+            if v is None:
+                continue
+            if cfg[sec].get(k) is not None:
+                if not _mismo_valor(cfg[sec][k], v):
+                    distintos.append((k, cfg[sec][k], v, e.get("pagina")))
+                continue
+            cfg[sec][k] = v
+            usados[k] = {"valor": v, "pagina": e.get("pagina"), "cita": e.get("cita"),
+                         **({"nota": " ".join(str(e["nota"]).split())} if e.get("nota") else {})}
+        for k, propio, del_cat, pag in distintos:
+            print(f"AVISO: {sec}.{k}: el diseño dice {propio} y el catálogo ({codigo}"
+                  + (f", pág. {pag}" if pag else "") + f"), {del_cat}: queda el del diseño")
+        if not cfg[sec].get("nombre"):
+            cfg[sec]["nombre"] = str(d.get("nombre") or d.get("referencia") or d.get("producto") or codigo)
+        ficha = None
+        if d.get("ficha") and not cfg[sec].get("ficha"):
+            if not conf.get("fichas"):
+                print(f"AVISO: {sec}.catalogo: el catálogo no dice dónde están sus fichas («fichas:» en "
+                      f"{RAIZ_CATALOGO}): la ficha de {codigo} queda en los pendientes")
+            else:
+                origen = (carpeta / str(conf["fichas"])) / str(d["ficha"])
+                if origen.exists():
+                    destino = RAIZ / "fichas" / origen.name
+                    if not destino.exists():
+                        destino.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(origen, destino)
+                    ficha = cfg[sec]["ficha"] = f"fichas/{origen.name}"
+                else:
+                    print(f"AVISO: {sec}.catalogo: la ficha de {codigo} no está en {origen}: queda en los pendientes")
+        col = d.get("columna")
+        _CATALOGO[sec] = {"codigo": codigo, "archivo": rel, "referencia": d.get("referencia"),
+                          "columna": col.get("nombre") if isinstance(col, dict) else None,
+                          "ficha_catalogo": d.get("ficha"), "ficha": ficha, "huella": huella,
+                          "verificado": verificado, "de_imagen": de_imagen, "a_ojo": a_ojo, "campos": usados,
+                          "cables": {"vertical": campos.get("largo_cables_m"),
+                                     "horizontal": campos.get("largo_cables_horizontal_m")}}
+
+
+def cables_del_catalogo(cfg):
+    """1.2.0: el largo de los cables del módulo, del catálogo, para la orientación del diseño ya validada: la ficha
+    suele dar uno para el módulo vertical (largo_cables_m) y otro para el horizontal (largo_cables_horizontal_m)."""
+    c = _CATALOGO.get("modulo")
+    if not c or cfg["modulo"].get("largo_cables_m") is not None:
+        return
+    vertical = str(cfg["estructura"].get("orientacion_modulo", "vertical")).lower().startswith("v")
+    e = c["cables"]["vertical" if vertical else "horizontal"]
+    v = _valor_catalogo(e)
+    if v is None:
+        return
+    cfg["modulo"]["largo_cables_m"] = [float(x) for x in v] if isinstance(v, (list, tuple)) else float(v)
+    c["campos"]["largo_cables_m"] = {"valor": v, "pagina": e.get("pagina"), "cita": e.get("cita"),
+                                     "nota": "para el módulo " + ("vertical" if vertical else "horizontal")}
+
+
+def catalogo_para_resumen():
+    """Lo que el resumen guarda del catálogo (sin los cables de las dos orientaciones, que ya se eligieron)."""
+    return {sec: {k: v for k, v in c.items() if k != "cables"} for sec, c in _CATALOGO.items()}
+
+
+def _txt_valor_catalogo(v):
+    if isinstance(v, bool):
+        return "sí" if v else "no"
+    if isinstance(v, (list, tuple)):
+        return " y ".join(str(x) for x in v)
+    return str(v)
+
+
+def lineas_catalogo_md(cat):
+    """1.2.0: la sección de resumen.md con las cifras del módulo y del inversor que salen del catálogo, cada una con
+    su página y su cita de la ficha."""
+    L = []
+    for sec, equipo in (("modulo", "Módulo"), ("inversor", "Inversor")):
+        c = (cat or {}).get(sec)
+        if not c:
+            continue
+        L += [f"**{equipo}: {c['codigo']}** (`{c['archivo']}`)" + (f", columna {c['columna']}" if c.get("columna") else "")
+              + (f", verificado contra su ficha el {c['verificado']}" if c.get("verificado")
+                 else ", sin verificar contra su ficha")
+              + (f". Ficha: `{c['ficha_catalogo']}`" if c.get("ficha_catalogo") else "") + ".", "",
+              "| Campo | Valor | Página | Cita de la ficha |", "|---|---|---|---|"]
+        L += [f"| {k} | {_txt_valor_catalogo(e['valor'])} | {e.get('pagina') or '—'} | "
+              + str(e.get("cita") or "").replace("|", "/") + (f" ({e['nota']})" if e.get("nota") else "") + " |"
+              for k, e in c["campos"].items()]
+        if c.get("de_imagen"):
+            L += ["", f"Leídas de una imagen de la ficha y revisadas a ojo: {', '.join(c['de_imagen'])}."]
+        if c.get("a_ojo"):
+            L += ["", f"Revisadas a ojo, porque el verificador no pudo ubicarlas en la ficha: {', '.join(c['a_ojo'])}."]
+        L.append("")
+    return L[:-1]
+
+
+def _fila_catalogo(r, sec):
+    """1.2.0: la fila «Datos» de la memoria (secciones 3.2 y 3.3) cuando el equipo sale del catálogo."""
+    c = (r.get("catalogo") or {}).get(sec)
+    if not c:
+        return []
+    return [("Datos", f"catálogo de equipos, {c['codigo']}" + (f" (columna {c['columna']})" if c.get("columna") else "")
+             + f": {len(c['campos'])} cifras de la ficha, cada una con su página en resumen.md"
+             + (f"; verificadas contra la ficha el {c['verificado']}" if c.get("verificado")
+                else "; sin verificar contra la ficha"))]
+
+
+# ----------------------------------------------------------------------------
 # Configuración y sitio
 # ----------------------------------------------------------------------------
 def cargar_config(ruta):
@@ -1584,7 +1859,9 @@ def cargar_config(ruta):
         sys.exit(f"ERROR: {ruta.name} está vacío: créalo con --nuevo o escribe el diseño")
     if not isinstance(cfg, dict):
         sys.exit(f"ERROR: {ruta.name} debe tener secciones (proyecto:, sitio:, modulo:, …)")
+    aplicar_catalogo(cfg)      # 1.2.0: antes de validar, para que las cifras del catálogo cuenten como escritas
     validar(cfg, ruta.name)
+    cables_del_catalogo(cfg)   # 1.2.0: con la orientación ya validada
     return cfg
 
 
@@ -12101,6 +12378,7 @@ def armar_resumen(cfg, sitio, disp, elec, prod, verif, version, mensaje, S=None)
         "potencia_dc_kwp": round(elec["p_dc_w"] / 1000, 2), "potencia_ac_kw": round(elec["p_ac_w"] / 1000, 1),
         "inversores": elec["n_inv"], "inversor": inv["nombre"], "pac_kw": float(inv["pac_kw"]),
         "relacion_dc_ac": round(elec["relacion"], 3),
+        **({"catalogo": catalogo_para_resumen()} if _CATALOGO else {}),   # 1.2.0
         "modulos_por_string": elec["n_s"], "strings": elec["S"],
         "strings_por_inversor": elec["strings_por_inversor"],
         "filas": len({mo.fila for mo in disp.modulos}),
@@ -25186,7 +25464,9 @@ def _mem_entradas(mem, d):
     ed, pr = cfg.get("edificio") or {}, cfg.get("produccion") or {}
     com = d["comentarios"]
     mem.titulo("3. Datos de entrada")
-    mem.parrafo("Todos salen de diseno.yaml. Los valores marcados como supuestos están en la sección 4.", size=7.8)
+    mem.parrafo("Todos salen de diseno.yaml" + ("; los del módulo o del inversor que el diseño no escribe, del catálogo "
+                                               "de equipos (fila «Datos»)" if d["r"].get("catalogo") else "")
+                + ". Los valores marcados como supuestos están en la sección 4.", size=7.8)
     mem.titulo("3.1 Sitio", 2)
     t_ant, h_ant = antepecho(cfg)
     sums = sitio.sumideros
@@ -25218,7 +25498,7 @@ def _mem_entradas(mem, d):
     coef_vmp = (_dato(m.get("coef_vmp_pct_c"), "%/°C") if m.get("coef_vmp_pct_c") is not None
                 else f"{_num(d['elec']['coef_vmp'], 3)} %/°C (supuesto del motor, sección 4)")
     filas = [
-        ("Módulo", m.get("nombre", "")), ("Ficha", _ficha_txt(cfg, "modulo")),
+        ("Módulo", m.get("nombre", "")), ("Ficha", _ficha_txt(cfg, "modulo")), *_fila_catalogo(d["r"], "modulo"),
         ("Potencia", _dato(m.get("pmax_w"), "W")),
         ("Voc · Isc", f"{_dato(m.get('voc_v'), 'V')} · {_dato(m.get('isc_a'), 'A')}"),
         ("Vmp · Imp", f"{_dato(m.get('vmp_v'), 'V')} · {_dato(m.get('imp_a'), 'A')}"),
@@ -25239,6 +25519,7 @@ def _mem_entradas(mem, d):
     mem.titulo("3.3 Inversor", 2)
     filas = [
         ("Inversor", inv.get("nombre", "")), ("Ficha", _ficha_txt(cfg, "inversor")),
+        *_fila_catalogo(d["r"], "inversor"),
         ("Potencia AC", _dato(inv.get("pac_kw"), "kW") + (f" (máxima activa {_dato(inv['pac_max_kw'], 'kW')})"
                                                           if inv.get("pac_max_kw") else "")),
         ("Tensión y corriente AC", f"{_dato(inv.get('vac_v'), 'V')} trifásico · corriente máxima "
@@ -27893,6 +28174,8 @@ def escribir_resumen_md(ruta, r, verif, cambios, contra, notas, mont=None):
          + (f" · revisión {r['revision']}" if r.get("revision") not in (None, "—") else ""), "", "## Sistema", "",
          "| Parámetro | Valor |", "|---|---|"]
     L += [f"| {k} | {v} |" for k, v in filas_resumen(r, mont)]
+    if r.get("catalogo"):   # 1.2.0
+        L += ["", "## Datos de los equipos: catálogo", ""] + lineas_catalogo_md(r["catalogo"])
     if cambios is not None:
         L += ["", f"## Cambios frente a {contra}", ""]
         L += [f"- {c}" for c in cambios] if cambios else ["- Sin cambios en los indicadores principales."]

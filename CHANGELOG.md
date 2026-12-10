@@ -2,6 +2,18 @@
 
 Cada versión del repositorio y de cada Skill. Los paquetes de cada versión (el `.skill`, el manual y el ejemplo) están en la [página de versiones](https://github.com/energia-lumera/skills/releases).
 
+## 1.2.0 · 10 de diciembre de 2026
+
+### prediseno-fv 1.2.0
+
+- **El catálogo verificado de tus equipos.** Claude arma, desde tu carpeta de fichas en PDF, un archivo YAML por equipo con cada cifra, la página y la frase de donde sale, de todos los tipos: módulos, inversores, microinversores, baterías, estructura, cables, monitoreo y accesorios (`references/armar_catalogo.md`).
+- **Un verificador sin internet** (`scripts/verificar_catalogo.py`) comprueba cada cifra contra el texto del PDF y deja tres estados: «usar», «usar tras revisar a ojo» (la cifra se leyó de una imagen) y «no usar» (la ficha es de otro equipo, de otra variante o de una serie sin el modelo). También marca un código repetido en dos archivos y sella el catálogo (`sello.json`) para avisar si alguien lo cambia después de verificarlo.
+- **El buscador de fichas** (`scripts/indexar_fichas.py` y `scripts/buscar_fichas.py`): encuentra la página que responde una pregunta, sin internet ni modelos de IA, también en las páginas escaneadas que Claude transcribe. Un nombre pegado («CrossRail») se encuentra también por sus partes.
+- **El diseño desde el catálogo.** Con `modulo.catalogo` o `inversor.catalogo`, el motor toma las cifras del equipo con su página y se detiene si la ficha está en «no usar» o no pasó la verificación. Si el inversor da menos potencia a una tensión, usa la de esa tensión.
+- **Las cifras no cambian.** Sin catálogo, con el mismo `diseno.yaml`, la 1.2.0 da las mismas cifras y los mismos planos que la 1.1.0: en el ejemplo ABC, los dos `resumen.json` coinciden campo por campo, salvo la fecha y el número del motor.
+- **Una librería nueva:** `pypdfium2`, para leer el texto de las fichas (licencia BSD-3-Clause o Apache-2.0). La Skill te pide permiso antes de instalarla en su propio entorno.
+- **El ejemplo ABC** trae una sección sobre el catálogo y ya enlaza a este repositorio.
+
 ## 1.1.0 · 3 de diciembre de 2026
 
 La primera versión pública del repositorio.

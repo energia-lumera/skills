@@ -121,7 +121,7 @@ modulo:
 
 inversor:
   nombre: Huawei SUN2000-20KTL-M3          # 20 kW, trifásico 127/220 V
-  ficha: fichas/NFIN0031_FICHA.pdf         # también el manual (NFIN0031_MANUAL.pdf) y la guía rápida
+  ficha: fichas/SUN2000-20KTL-M3.pdf       # la ficha de Huawei, que no viene con el ejemplo: ponla en fichas/
   pac_kw: 20
   vac_v: 220                               # 127/220 Vac, 3W/N+PE (también 120/208 Vac)
   iac_max_a: 58.0                          # corriente máxima de salida a 220 Vac (nominal 52,5 A)

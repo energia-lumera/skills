@@ -83,6 +83,8 @@ No nombres normas ni entidades de otro país en los `# SUPUESTO`: el motor los c
 
 ## 3. Qué tomar de cada ficha técnica
 
+**Con un catálogo de equipos verificado** (1.2.0): si el equipo está en él, no copies estas cifras. Pon `proyecto.catalogo_equipos` y `modulo.catalogo` o `inversor.catalogo`, y el motor las toma del catálogo con la página y la cita de cada una (`catalogo_equipos.md`). Estas tablas siguen sirviendo para lo que el catálogo no trae: lo que en él vale `null` se pide o se supone como aquí. Un dato que no está en el catálogo se busca en las fichas con `scripts/buscar_fichas.py` y se lee en la página del PDF.
+
 ### Módulo (`modulo`)
 
 | En la ficha | Campo | Nota |

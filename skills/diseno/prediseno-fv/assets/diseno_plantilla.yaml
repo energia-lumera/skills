@@ -21,6 +21,7 @@ proyecto:
   latitud: 6.2442                          # EJEMPLO. SUPUESTO: coordenadas aproximadas del lugar; confirmar con el GPS o Google Maps
   longitud: -75.5812                       # EJEMPLO (en Colombia, negativa)
   zona_horaria: America/Bogota             # la del sitio, con su nombre IANA
+  # catalogo_equipos: ../catalogo          # 1.2.0: carpeta de un catálogo de equipos verificado (references/catalogo_equipos.md)
 
 sitio:
   tipo: cubierta plana en concreto         # EJEMPLO (texto informativo: la estructura la decide estructura.tipo)
@@ -77,6 +78,7 @@ sitio:
       rect: [50, 0, 8, 5]
 
 modulo:
+  # catalogo: M-640                        # 1.2.0: con un catálogo, el código del módulo; el motor toma sus cifras y su ficha
   nombre: Módulo genérico 550 W            # EJEMPLO: no corresponde a un fabricante real
   ficha: null                              # PDF guardado en fichas/, p. ej. fichas/modulo.pdf; vacío, la ficha resumen lo deja pendiente
   pmax_w: 550                              # EJEMPLO
@@ -102,6 +104,7 @@ modulo:
   # zona_sujecion_m: [0.50, 0.60]          # montaje D: la zona de la pinza desde el extremo, del manual del módulo (rieles que cruzan el lado largo)
 
 inversor:
+  # catalogo: INV-20K                      # 1.2.0: como en el módulo; con varias tensiones AC, vac_v elige la de la red
   nombre: Inversor string genérico 60 kW   # EJEMPLO: no corresponde a un fabricante real
   ficha: null                              # PDF guardado en fichas/, p. ej. fichas/inversor.pdf; vacío, la ficha resumen lo deja pendiente
   pac_kw: 60                               # EJEMPLO

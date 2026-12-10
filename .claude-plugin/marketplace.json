@@ -8,9 +8,9 @@
     {
       "name": "lumera",
       "source": "./",
-      "description": "Skills de LUMERA para energía solar: prediseño fotovoltaico de cubiertas, del croquis a los planos.",
+      "description": "Skills de LUMERA para energía solar: prediseño fotovoltaico de cubiertas, del croquis a los planos, y catálogo verificado de tus fichas técnicas.",
       "category": "productivity",
-      "tags": ["solar", "fotovoltaica", "photovoltaic", "pv", "nec-2023", "prediseño"]
+      "tags": ["solar", "fotovoltaica", "photovoltaic", "pv", "nec-2023", "prediseño", "fichas-tecnicas", "datasheets"]
     }
   ]
 }

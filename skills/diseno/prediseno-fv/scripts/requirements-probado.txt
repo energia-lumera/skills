@@ -1,4 +1,6 @@
-# Versiones exactas con las que se probó el motor 1.1.0 (Python 3.12.10, 3-12-2026).
+# Versiones exactas con las que se probó el motor 1.2.0 (Python 3.12.10, 10-12-2026).
+# pypdfium2, desde la 1.2.0: lee el texto de las fichas en PDF para el buscador y el verificador
+# del catálogo (licencia BSD-3-Clause o Apache-2.0).
 # Para repetir un resultado en un entorno aparte:
 #   python -m venv .venv
 #   .venv/Scripts/python -m pip install -r requirements-probado.txt   (en macOS y Linux: .venv/bin/python)
@@ -9,4 +11,5 @@ numpy==2.5.5
 openpyxl==3.1.5
 pandas==3.1.1
 pvlib==0.16.1
+pypdfium2==5.15.2
 shapely==2.2.0

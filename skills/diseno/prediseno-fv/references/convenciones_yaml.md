@@ -37,6 +37,7 @@ Reglas generales:
 | `cliente`, `ubicacion` | Texto para los rótulos |
 | `pais` | El país del proyecto. La norma es el NEC 2023 (NFPA 70) en todos los países; cada país, estado o ciudad adopta su edición del NEC, sus enmiendas o su propia norma, y lo confirma la autoridad local. El país decide el código estructural que se nombra (la NSR-10 en Colombia, el ASCE 7 en EE. UU., «código de construcción local» en los demás) y la norma de trabajo en alturas. Sin `pais`, AVISO «falta proyecto.pais: se verifica con el NEC 2023, como en todos los países, sin pasos de bomberos y con el código de construcción local». También decide los pasos de bomberos: en Estados Unidos («Estados Unidos», «EE. UU.», «EEUU», «USA», «United States»), la IFC 1205 por defecto (`sitio.pasos_bomberos`) |
 | `latitud`, `longitud` | **Obligatorios.** Grados decimales; en América la longitud es negativa. Si parecen coordenadas UTM o MAGNA, AVISO; si la longitud no cuadra con `zona_horaria`, ERROR («¿falta el signo menos?») |
+| `catalogo_equipos` | 1.2.0: la carpeta de un catálogo de equipos verificado, relativa a la del proyecto o absoluta. La pide `modulo.catalogo` o `inversor.catalogo`; si no existe, ERROR. Ver `catalogo_equipos.md` |
 | `zona_horaria` | Nombre IANA de la zona del sitio ("America/Bogota", con un AVISO si falta). Uno que no existe da ERROR |
 
 ## 2. sitio
@@ -77,6 +78,8 @@ Reglas generales:
 
 Obligatorios: `nombre`, `pmax_w`, `voc_v`, `isc_a`, `vmp_v`, `imp_a`, `coef_voc_pct_c`, `coef_pmax_pct_c`, `largo_m`, `ancho_m`. De dónde sale cada uno: `datos_entrada.md`, sección 3.
 
+`catalogo` (1.2.0): el código del módulo en el catálogo de `proyecto.catalogo_equipos`, o el nombre de su archivo sin «.yaml» si no tiene código. El motor toma de él los campos que el diseño no escribe, con su página y su cita, y la ficha; un campo escrito con otra cifra manda, con un AVISO. Un equipo «no-usar» o que no pasó la verificación da ERROR. Detalle en `catalogo_equipos.md`.
+
 Opcionales:
 
 - `ficha`: ruta del PDF en `fichas/`. Vacía, la ficha resumen y los planos dejan pendiente la «Ficha oficial del módulo»; si la ruta no existe en el proyecto, AVISO y el pendiente «Ficha oficial del módulo (no está en …)».
@@ -93,6 +96,8 @@ Opcionales para la estructura de soporte (PL-07): `marco_mm`, el alto del marco,
 ## 4. inversor
 
 Obligatorios: `nombre`, `pac_kw`, `vac_v`, `vdc_max_v`, `mppt_min_v`, `mppt_max_v`, `num_mppt`, `entradas_por_mppt`, `imax_mppt_a`, `isc_max_mppt_a`.
+
+`catalogo` (1.2.0): el código del inversor en el catálogo, como en el módulo. Si su ficha trae varias tensiones AC, `vac_v` es obligatorio y elige la variante (su `iac_max_a` y, si cambia, su `eficiencia_pct`); si no está entre ellas, ERROR.
 
 Opcionales: `ficha` (ruta del PDF en `fichas/`; vacía, la ficha resumen deja pendiente la «Ficha oficial del inversor»; si no está en el proyecto, AVISO y pendiente), `afci` (detección de arco de la ficha, 690.11: true OK, false FALLA, sin el campo SIN VERIFICAR), `fusibles_string` (true si el inversor, o una caja de strings, trae los fusibles que pida 690.9), `iac_max_a` (la nominal calculada), `eficiencia_pct` (98), `pdc_max_recomendada_kwp` (limita strings por inversor), `seccion_ac_min_mm2` y `seccion_ac_max_mm2` (rango de bornes AC), `seccion_tierra_min_mm2` (PE mínimo), `dps_integrado` (true quita el DPS DC de las cantidades), `pac_max_kw` (potencia activa máxima de la ficha: es el tope de la producción; sin él, `pac_kw`), `rcd_min_ma` (corriente residual mínima de un diferencial según el manual; sale como nota en el unifilar).
 
