@@ -2,6 +2,16 @@
 
 Cada versión del repositorio y de cada Skill. Los paquetes de cada versión (el `.skill`, el manual y el ejemplo) están en la [página de versiones](https://github.com/energia-lumera/skills/releases).
 
+## 1.3.0 · 10 de diciembre de 2026
+
+### prediseno-fv 1.3.0
+
+- **¿Este panel sirve con este inversor?** Con el catálogo verificado, `scripts/compatibilidad.py` responde cuántos módulos van por string (la tensión en frío no pasa del límite y la de operación en caliente entra en la ventana MPPT), cuántos strings caben por MPPT y qué combinaciones dan una relación DC/AC razonable, cada cifra con la página de su ficha. Usa las mismas fórmulas que el motor. Si das un límite de tensión más bajo que el de la ficha, lo usa y lo dice.
+- **¿De dónde sale esa cifra?** `scripts/evidencia.py` guarda la página de la ficha con la cifra encuadrada en rojo y su frase en naranja, para mostrarla o revisarla.
+- **Un catálogo de prueba en el ejemplo ABC** (`catalogo/`): el módulo LONGi y el inversor Huawei del proyecto, cada cifra con su página de la ficha oficial, y los enlaces para descargarlas. Se prueba en 5 minutos: verificarlo, preguntar si el panel sirve con el inversor y ver de dónde sale una cifra. Muestra también que dos fichas oficiales del mismo inversor pueden no coincidir (800 V y 750 V de tensión máxima de entrada).
+- **Las cifras no cambian.** Con el mismo `diseno.yaml`, la 1.3.0 da las mismas cifras y los mismos planos que la 1.2.0. En el ejemplo, la Vmp del módulo ya no figura como supuesto, porque la confirma la ficha oficial de LONGi, y la ficha del inversor se llama como la oficial.
+- **Arreglo en la documentación:** el formato de `references/catalogo_equipos.md` muestra `producto` y `nominal`, los campos que pide el verificador; el de la 1.2.0 mostraba solo `nombre`, y el verificador fallaba.
+
 ## 1.2.0 · 10 de diciembre de 2026
 
 ### prediseno-fv 1.2.0

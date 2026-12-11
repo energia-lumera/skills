@@ -15,6 +15,8 @@ Desde la 1.2.0.
 3. Un dato que no trae el catálogo: el buscador de fichas
 4. Cómo está hecho un catálogo
 5. Lo que el motor no comprueba
+6. ¿Este módulo sirve con este inversor?
+7. La evidencia: la página de la ficha con la cifra encuadrada
 
 ## 1. Cómo se usa en `diseno.yaml`
 
@@ -110,8 +112,9 @@ indice: ../buscador/fichas.sqlite   # el índice del buscador (opcional)
 ```yaml
 codigo: M-640                # opcional: sin código, el equipo se nombra por su archivo
 tipo: modulo                 # modulo o inversor; los demás tipos, en armar_catalogo.md
-nombre: Fabricante Serie 640 W
+producto: Fabricante LR7-72HVHF 640 W   # el nombre del equipo: con su referencia y su potencia
 referencia: LR7-72HVHF       # lo que la ficha debe mencionar
+nominal: 640                 # la potencia del nombre: W en módulos, kW en inversores
 ficha: 01-modulos/fabricante/ficha-640.pdf   # dentro de la carpeta de las fichas
 columna: {encabezado: "640", nombre: LR7-72HVHF-640M}   # la columna de la ficha, si trae varias potencias
 estado: usar                 # o no-usar, con su nota
@@ -166,3 +169,36 @@ Otros campos del YAML, como `col`, `formula` o `metodo` (`imagen` u `ojo`), son 
 - **Que la columna sea la del equipo que se compró.** El catálogo la ancla con la potencia del nombre, pero el modelo exacto lo confirma el usuario.
 - **Que el fabricante no se haya equivocado en su ficha.**
 - **Lo que no está en los campos de la sección 4.** Para eso, el buscador y la ficha.
+
+## 6. ¿Este módulo sirve con este inversor?
+
+Cuando el usuario pregunte si un módulo y un inversor del catálogo sirven juntos, o cuántos módulos van por string, no hagas la cuenta a mano. Ejecuta:
+
+```bash
+python scripts/compatibilidad.py --catalogo <carpeta del catálogo> --modulo <código> --inversor <código> --tmin <°C> --vac <V> --evidencia <carpeta>
+```
+
+- **`--tmin`** es la temperatura mínima del sitio. Pregúntala o tómala del diseño; nunca la inventes. Con `--diseno diseno.yaml`, el script toma del proyecto el catálogo, los dos equipos, las temperaturas, la tensión máxima, el uso del edificio y la tensión AC.
+- **`--vac`** hace falta si el inversor trae varias tensiones AC. **`--vivienda`** aplica el límite de 600 V de 690.7 a una vivienda uni o bifamiliar.
+- **`--tension-max`** es el límite de tensión del sistema (1000 V por defecto). Úsalo si el usuario da un límite o si dos fichas del mismo inversor no coinciden: el catálogo copia su ficha y la comprobación usa la cifra más prudente. El informe dice que el límite es más bajo que el del inversor y nombra los dos.
+- Toma los equipos como el motor: se detiene con un equipo «no-usar», que no pasó la verificación o que no está en el catálogo, y avisa si el catálogo no tiene sello.
+- Calcula con las fórmulas del motor: la tensión en frío, la ventana MPPT en caliente, la corriente por MPPT con el 125 % de 690.8(A)(1) y las combinaciones con una relación DC/AC de 1,15 a 1,35. Cada cifra va con su página y su cita.
+- Responde **SIRVEN**, **SIRVEN, CON AVISOS**, **NO SIRVEN** o **FALTAN DATOS**, y sale con 0, 3, 1 o 2. Copia al usuario el veredicto, los módulos por string, los strings por MPPT y la tabla de combinaciones, con los avisos y los supuestos.
+- No cuenta la caída de tensión del cable, el espacio en la cubierta, las sombras ni las protecciones: eso lo calcula el diseño. Dilo al entregar.
+
+## 7. La evidencia: la página de la ficha con la cifra encuadrada
+
+Cuando el usuario pregunte de dónde sale una cifra, o quiera ver la prueba, guarda la página de la ficha con la cifra en un recuadro:
+
+```bash
+python scripts/evidencia.py --catalogo <carpeta del catálogo> --equipo <código> --campo voc_v --campo isc_a --salida <carpeta>
+python scripts/evidencia.py --pdf <ficha.pdf> --pagina 2 --frase "Open Circuit Voltage" --valor 49.72 --salida voc.png
+```
+
+- Con el catálogo, toma de su YAML la ficha, la página, la cita y la columna. Sin catálogo, busca la frase en la página: sirve para lo que encontró el buscador de fichas (sección 3).
+- Cada PNG muestra un recorte de la página: la cifra en rojo, su renglón y el encabezado de su columna en naranja, y abajo el equipo, el valor, la ficha, la página y la cita. `--entera` guarda además la página completa.
+- La cifra se ubica como la comprueba el verificador: el mismo renglón y la misma columna.
+- Si no encuentra la cifra, lo dice y encuadra solo la cita. Una página que es imagen, o una cifra con `metodo: imagen`, va entera y sin recuadro: se mira a ojo. Dilo al entregar.
+- `compatibilidad.py --evidencia <carpeta>` guarda la evidencia de todas las cifras que deciden la respuesta.
+
+Entrega las imágenes con su ruta completa. Son para que el usuario compruebe la cifra con sus propios ojos: si la imagen y el catálogo no coinciden, manda la ficha y el catálogo se corrige.
