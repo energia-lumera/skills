@@ -2,6 +2,15 @@
 
 Cada versión del repositorio y de cada Skill. Los paquetes de cada versión (el `.skill`, el manual y el ejemplo) están en la [página de versiones](https://github.com/energia-lumera/skills/releases).
 
+## 1.3.1 · 10 de diciembre de 2026
+
+### prediseno-fv 1.3.1
+
+- **El ejemplo ABC dice lo que dicen sus fichas.** Toma de la ficha oficial de LONGi la bifacialidad (75 %), el peso (32,5 kg) y el fusible máximo en serie (35 A), y de la de Huawei la eficiencia europea (96,7 %): las mismas cifras de su catálogo de prueba, cada una con su cita en `diseno.yaml`. Ya no supone la bifacialidad (0,70), la Isc del módulo bifacial (× 1,10) ni el peso por área.
+- **Sus cifras cambian poco.** La v01 pasa de 73,5 a 73,2 MWh/año: la eficiencia, menor, resta, y la cara trasera suma +3,0 % en lugar de +2,8 %. La Isc de diseño pasa de 18,19 a 18,21 A, y la carga sobre la losa, de 25,9 a 25,6 kg/m². La v02 pasa de 37,4 a 37,2 MWh/año. Las verificaciones no cambian.
+- **La tensión máxima del inversor sigue en 750 V,** el tope de su MPPT: la ficha de Latinoamérica dice 800 V y otras fichas de Huawei, 750 V. Se usa la más prudente, y ahora lo dice `diseno.yaml`.
+- **El motor no cambia.** Con el mismo `diseno.yaml`, la 1.3.1 da las mismas cifras y los mismos planos que la 1.3.0. Las referencias citan la ganancia bifacial nueva del ejemplo: 3,0 % sobre concreto y 7,0 % sobre membrana blanca.
+
 ## 1.3.0 · 10 de diciembre de 2026
 
 ### prediseno-fv 1.3.0

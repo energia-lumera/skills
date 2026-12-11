@@ -110,7 +110,7 @@ No nombres normas ni entidades de otro país en los `# SUPUESTO`: el motor los c
 | Largo de los cables (+ y −), para la orientación del diseño | `largo_cables_m` | decide si las uniones entre módulos alcanzan o llevan un puente, y el conexionado (uno tras otro, salto de rana o en U). La ficha suele dar uno para el módulo vertical (p. ej. 400 y 200 mm) y otro para el horizontal (p. ej. 1400 mm o «a pedido») |
 | Zona de sujeción, del manual de instalación | `sujecion_desde_extremo_m` | Distancia de las pinzas (o de las platinas) al extremo del módulo, con los apoyos cruzando el lado largo; sin ella, un cuarto del lado |
 
-Para módulos bifaciales usa los valores de la cara frontal (STC) en los campos de arriba y marca `bifacial: true`. El motor sube la Isc de diseño para cables y protecciones y, si el módulo va en mesas, suma a la producción la ganancia bifacial (simulación con ANTS-2D): con la `bifacialidad` de la ficha o, sin ella, 0,70 como supuesto, y con el albedo del acabado de la cubierta (`edificio.acabado_cubierta`). Pregunta el acabado: sobre concreto la ganancia es de unos 3 %; sobre una membrana blanca, más del doble (en ABC, 2,8 % y 6,6 %).
+Para módulos bifaciales usa los valores de la cara frontal (STC) en los campos de arriba y marca `bifacial: true`. El motor sube la Isc de diseño para cables y protecciones y, si el módulo va en mesas, suma a la producción la ganancia bifacial (simulación con ANTS-2D): con la `bifacialidad` de la ficha o, sin ella, 0,70 como supuesto, y con el albedo del acabado de la cubierta (`edificio.acabado_cubierta`). Pregunta el acabado: sobre concreto la ganancia es de unos 3 %; sobre una membrana blanca, más del doble (en ABC, 3,0 % y 7,0 %).
 
 ### Inversor (`inversor`)
 

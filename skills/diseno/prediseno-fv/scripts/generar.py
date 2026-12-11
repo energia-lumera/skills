@@ -81,7 +81,7 @@ for _flujo in (sys.stdout, sys.stderr):  # también los errores: en Windows sal�
     except (AttributeError, ValueError):
         pass
 
-VERSION_MOTOR = "1.3.0"
+VERSION_MOTOR = "1.3.1"
 ZONA_PREDETERMINADA = "America/Bogota"     # si el diseño no trae proyecto.zona_horaria (con un AVISO)
 MOTOR = Path(__file__).resolve().parent   # dónde está este script (y, en la Skill, ../assets)
 RAIZ = MOTOR                              # carpeta del proyecto: main() la fija con fijar_proyecto()
