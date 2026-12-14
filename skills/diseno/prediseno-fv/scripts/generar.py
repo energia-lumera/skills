@@ -81,7 +81,7 @@ for _flujo in (sys.stdout, sys.stderr):  # también los errores: en Windows sal�
     except (AttributeError, ValueError):
         pass
 
-VERSION_MOTOR = "1.3.1"
+VERSION_MOTOR = "1.4.0"
 ZONA_PREDETERMINADA = "America/Bogota"     # si el diseño no trae proyecto.zona_horaria (con un AVISO)
 MOTOR = Path(__file__).resolve().parent   # dónde está este script (y, en la Skill, ../assets)
 RAIZ = MOTOR                              # carpeta del proyecto: main() la fija con fijar_proyecto()
@@ -1607,15 +1607,17 @@ def _valor_catalogo(e):
     return e.get("valor") if isinstance(e, dict) else None
 
 
-def carpeta_catalogo(cfg):
-    """(carpeta, configuración) del catálogo de proyecto.catalogo_equipos: la carpeta, relativa a la del proyecto si
-    no es absoluta, y su catalogo.yaml (fichas: dónde están los PDF; indice: el del buscador), si lo trae."""
-    txt = str(cfg["proyecto"]["catalogo_equipos"]).strip()
-    carpeta = Path(txt).expanduser()
-    if not carpeta.is_absolute():
-        carpeta = RAIZ / carpeta
-    if not carpeta.is_dir():
-        sys.exit(f"ERROR: proyecto.catalogo_equipos: no existe la carpeta {txt}")
+def carpeta_catalogo(cfg, carpeta=None):
+    """(carpeta, configuración) del catálogo: la de proyecto.catalogo_equipos, relativa a la del proyecto si no es
+    absoluta, o `carpeta` (1.4.0: la de la biblioteca de fichas), y su catalogo.yaml (fichas: dónde están los PDF;
+    indice: el del buscador), si lo trae."""
+    if carpeta is None:
+        txt = str(cfg["proyecto"]["catalogo_equipos"]).strip()
+        carpeta = Path(txt).expanduser()
+        if not carpeta.is_absolute():
+            carpeta = RAIZ / carpeta
+        if not carpeta.is_dir():
+            sys.exit(f"ERROR: proyecto.catalogo_equipos: no existe la carpeta {txt}")
     conf = {}
     if (carpeta / RAIZ_CATALOGO).exists():
         try:
@@ -1624,6 +1626,16 @@ def carpeta_catalogo(cfg):
             sys.exit(f"ERROR: el {RAIZ_CATALOGO} del catálogo no se puede leer como YAML: "
                      f"{getattr(ex, 'problem', None) or ex}")
     return carpeta, (conf if isinstance(conf, dict) else {})
+
+
+def catalogo_de_la_biblioteca():
+    """1.4.0: (carpeta del catálogo de la biblioteca de fichas, o None si no existe; carpeta de la biblioteca). La
+    biblioteca la ubica scripts/biblioteca.py: <usuario>/prediseno-fv/biblioteca, o la de su config.yaml."""
+    if str(MOTOR) not in sys.path:
+        sys.path.insert(0, str(MOTOR))
+    from biblioteca import carpeta_biblioteca, catalogo_biblioteca
+    b = carpeta_biblioteca()
+    return catalogo_biblioteca(b), b
 
 
 def equipos_catalogo(carpeta):
@@ -1651,16 +1663,23 @@ def aplicar_catalogo(cfg):
     otra cifra, queda la del diseño con un AVISO. Se detiene con un ERROR si el código no está, está repetido, es de
     otro tipo de equipo, está marcado «no-usar» o no pasó la verificación (sello.json), o si el inversor trae varias
     tensiones AC y el diseño no dice cuál. Copia la ficha del equipo a fichas/ del proyecto. Lo que tomó, con la
-    página y la cita de cada cifra, queda en _CATALOGO."""
+    página y la cita de cada cifra, queda en _CATALOGO. 1.4.0: sin proyecto.catalogo_equipos, el catálogo de la
+    biblioteca de fichas (scripts/biblioteca.py)."""
     _CATALOGO.clear()
     pedidos = [(sec, str(cfg[sec]["catalogo"]).strip()) for sec in ("modulo", "inversor")
                if isinstance(cfg.get(sec), dict) and cfg[sec].get("catalogo") not in (None, "")]
     if not pedidos:
         return
+    biblioteca = None
     if not isinstance(cfg.get("proyecto"), dict) or not cfg["proyecto"].get("catalogo_equipos"):
-        sec, codigo = pedidos[0]
-        sys.exit(f"ERROR: {sec}.catalogo: {codigo}, pero falta proyecto.catalogo_equipos, la carpeta del catálogo")
-    carpeta, conf = carpeta_catalogo(cfg)
+        # 1.4.0: sin la carpeta del catálogo en el diseño, la biblioteca de fichas del usuario.
+        biblioteca, donde = catalogo_de_la_biblioteca()
+        if biblioteca is None:
+            sec, codigo = pedidos[0]
+            sys.exit(f"ERROR: {sec}.catalogo: {codigo}, pero falta proyecto.catalogo_equipos, la carpeta del catálogo, "
+                     f"y no hay biblioteca de fichas en {donde.as_posix()} (scripts/biblioteca.py)")
+        print(f"Catálogo: la biblioteca de fichas, {biblioteca.as_posix()}")
+    carpeta, conf = carpeta_catalogo(cfg, biblioteca)
     equipos = equipos_catalogo(carpeta)
     sello = None
     if (carpeta / SELLO_CATALOGO).exists():
@@ -1775,6 +1794,7 @@ def aplicar_catalogo(cfg):
                           "columna": col.get("nombre") if isinstance(col, dict) else None,
                           "ficha_catalogo": d.get("ficha"), "ficha": ficha, "huella": huella,
                           "verificado": verificado, "de_imagen": de_imagen, "a_ojo": a_ojo, "campos": usados,
+                          **({"biblioteca": True} if biblioteca is not None else {}),
                           "cables": {"vertical": campos.get("largo_cables_m"),
                                      "horizontal": campos.get("largo_cables_horizontal_m")}}
 
@@ -1816,7 +1836,9 @@ def lineas_catalogo_md(cat):
         c = (cat or {}).get(sec)
         if not c:
             continue
-        L += [f"**{equipo}: {c['codigo']}** (`{c['archivo']}`)" + (f", columna {c['columna']}" if c.get("columna") else "")
+        L += [f"**{equipo}: {c['codigo']}** (`{c['archivo']}`" + (", de la biblioteca de fichas" if c.get("biblioteca")
+                                                                  else "") + ")"
+              + (f", columna {c['columna']}" if c.get("columna") else "")
               + (f", verificado contra su ficha el {c['verificado']}" if c.get("verificado")
                  else ", sin verificar contra su ficha")
               + (f". Ficha: `{c['ficha_catalogo']}`" if c.get("ficha_catalogo") else "") + ".", "",

@@ -6,7 +6,7 @@ Si el usuario tiene un catálogo, el diseño no copia cifras de la ficha. Nombra
 
 El motor toma el módulo y el inversor. El catálogo puede traer también microinversores, baterías, controladores, estructura, cables, monitoreo y accesorios: sus cifras las usas tú al responder, con su página. Para armar un catálogo o sumarle fichas, lee `armar_catalogo.md`.
 
-Desde la 1.2.0.
+Desde la 1.2.0. Desde la 1.4.0, el catálogo puede ser la biblioteca de fichas del usuario: uno solo para todos sus proyectos (`armar_catalogo.md`, sección 10).
 
 ## Contenido
 
@@ -22,7 +22,7 @@ Desde la 1.2.0.
 
 ```yaml
 proyecto:
-  catalogo_equipos: ../catalogo   # la carpeta del catálogo: relativa a la del proyecto, o absoluta
+  catalogo_equipos: ../catalogo   # la carpeta del catálogo: relativa a la del proyecto, o absoluta; sin ella, la biblioteca
 modulo:
   catalogo: M-640                 # el código del equipo en el catálogo
 inversor:
@@ -30,6 +30,7 @@ inversor:
   vac_v: 220                      # la tensión de la red: obligatoria si el inversor trae varias
 ```
 
+- **La biblioteca de fichas.** Sin `proyecto.catalogo_equipos`, el motor usa el catálogo de la biblioteca de fichas del usuario (`armar_catalogo.md`, sección 10) y lo dice al empezar: «Catálogo: la biblioteca de fichas, <carpeta>». `resumen.md` lo anota junto a cada equipo. Con la carpeta escrita, manda la del diseño. Desde la 1.4.0.
 - **Código.** Es el `codigo` del YAML del equipo. Un equipo sin código se nombra por su archivo, sin «.yaml»: `inversor-8k-us` para `inversor-8k-us.yaml`.
 - **Qué toma el motor.** Solo los campos que el diseño no escribe. Los que toma están en la sección 4. Lo que el catálogo no trae se pide o se supone como siempre (`datos_entrada.md`).
 - **Lo escrito manda.** Si el diseño escribe un campo con otra cifra, queda la del diseño y el motor avisa la diferencia. Escribe un campo solo si el usuario pide otro valor o si el catálogo no lo trae.
@@ -47,7 +48,7 @@ No copies las cifras del catálogo a `diseno.yaml`. Si las copias, el diseño de
 
 | El mensaje dice | Qué pasa | Qué hacer |
 |---|---|---|
-| «falta proyecto.catalogo_equipos» | El diseño nombra un equipo, pero no la carpeta | Pon la carpeta del catálogo |
+| «falta proyecto.catalogo_equipos» | El diseño nombra un equipo, pero no la carpeta, y no hay biblioteca de fichas | Pon la carpeta del catálogo, o, con permiso del usuario, crea su biblioteca (`armar_catalogo.md`, sección 10) |
 | «no existe la carpeta» | La ruta está mal | Revísala con el usuario |
 | «no está en el catálogo» | Ese código no está | Revisa el código con el usuario. Si el equipo no está en el catálogo, quita `catalogo` y sigue con su ficha o con «Sin la ficha» (`datos_entrada.md`, sección 3) |
 | «está repetido en el catálogo» | Dos archivos tienen ese código | Díselo al usuario: lo corrige quien mantiene el catálogo |
@@ -78,7 +79,7 @@ Para lo que el motor no toma del catálogo, como la garantía, la temperatura de
 python scripts/buscar_fichas.py --catalogo <carpeta del catálogo> "¿Qué temperatura de operación admite el SUN2000-20KTL-M3?"
 ```
 
-- Usa el índice que dice `indice:` en el `catalogo.yaml`. Sin índice, abre las fichas una por una.
+- Usa el índice que dice `indice:` en el `catalogo.yaml`. Sin índice, abre las fichas una por una. Con la biblioteca de fichas, `--catalogo` es la carpeta de su catálogo, la que da `scripts/biblioteca.py`.
 - Cada resultado trae el PDF, la página, los conceptos de la pregunta que cubre y un extracto con las palabras encontradas entre «».
 - **Abre esa página del PDF y lee la cifra ahí, nunca en el extracto.** El extracto corta frases y mezcla las columnas de una tabla.
 - Di de qué ficha y de qué página sacaste el dato.
@@ -107,7 +108,7 @@ fichas: ../fichas                   # los PDF de las fichas
 indice: ../buscador/fichas.sqlite   # el índice del buscador (opcional)
 ```
 
-**Un YAML por equipo**, en cualquier subcarpeta:
+**Un YAML por equipo**, en cualquier subcarpeta y con cualquier nombre (el que propone `armar_catalogo.md`, sección 2, dice además la marca y el modelo):
 
 ```yaml
 codigo: M-640                # opcional: sin código, el equipo se nombra por su archivo
@@ -132,7 +133,7 @@ variantes_ac:
   - vac_v: {valor: 220, pagina: 2, cita: "127 Vac / 220 Vac, 3W/N+PE"}
     iac_max_a: {valor: 58.0, pagina: 2, cita: "58.0 A / 220 Vac"}
   - vac_v: {valor: 208, pagina: 2, cita: "120 Vac / 208 Vac, 3W/N+PE"}
-    iac_max_a: {valor: 63.2, pagina: 2, cita: "63.2 A / 208 Vac"}
+    iac_max_a: {valor: 63.2, pagina: 2, cita: "63.2 A / 202 Vac"}   # tal cual: la ficha dice 202
 ```
 
 Los campos tienen los nombres y las unidades de `convenciones_yaml.md`. El motor toma estos:

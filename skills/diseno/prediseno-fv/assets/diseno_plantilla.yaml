@@ -22,6 +22,7 @@ proyecto:
   longitud: -75.5812                       # EJEMPLO (en Colombia, negativa)
   zona_horaria: America/Bogota             # la del sitio, con su nombre IANA
   # catalogo_equipos: ../catalogo          # 1.2.0: carpeta de un catálogo de equipos verificado (references/catalogo_equipos.md)
+  #                                        # 1.4.0: sin ella, el motor usa la biblioteca de fichas (scripts/biblioteca.py)
 
 sitio:
   tipo: cubierta plana en concreto         # EJEMPLO (texto informativo: la estructura la decide estructura.tipo)

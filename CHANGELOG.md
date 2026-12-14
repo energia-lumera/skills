@@ -2,6 +2,16 @@
 
 Cada versión del repositorio y de cada Skill. Los paquetes de cada versión (el `.skill`, el manual y el ejemplo) están en la [página de versiones](https://github.com/energia-lumera/skills/releases).
 
+## 1.4.0 · 14 de diciembre de 2026
+
+### prediseno-fv 1.4.0
+
+- **Tu biblioteca de fichas.** Las fichas se cargan una sola vez y sirven a todos tus proyectos: quedan en tu carpeta personal (`prediseno-fv/biblioteca/`), con su catálogo verificado y su buscador. `scripts/biblioteca.py` dice dónde está y qué tiene, la crea vacía (`--crear`) o toma como biblioteca un catálogo que ya armaste (`--usar`). Claude pide permiso antes de escribir en tu carpeta.
+- **«Agrega esta ficha».** Adjunta el PDF en el chat, o escribe su ruta, y pide «agrégala a mi biblioteca». `scripts/agregar_ficha.py` la copia a su carpeta sin repetirla ni reemplazar otra, rehace el índice del buscador y dice qué páginas parecen imagen. Después Claude escribe sus equipos, comprueba cada cifra contra el PDF y te da el código de cada uno (`references/armar_catalogo.md`, sección 11).
+- **El diseño desde la biblioteca.** Con el código del equipo en `modulo.catalogo` o `inversor.catalogo` y sin `proyecto.catalogo_equipos`, el motor lo busca en la biblioteca y lo dice al empezar; `resumen.md` lo anota junto al equipo. Si el diseño nombra la carpeta de un catálogo, manda esa.
+- **Las cifras no cambian.** Con el mismo `diseno.yaml`, la 1.4.0 da las mismas cifras y los mismos planos que la 1.3.1: en el ejemplo ABC, los dos `resumen.json` coinciden campo por campo, salvo la fecha y el número del motor.
+- **Los números se repiten.** Antes de la 1.1.0 la numeración era otra, de la 1.4.0 a la 1.22.1. Un `motor` 1.4.0 en el `resumen.json` de un proyecto con `fecha` hasta el 3 de diciembre de 2026 es de la numeración vieja; `SKILL.md` lo explica.
+
 ## 1.3.1 · 10 de diciembre de 2026
 
 ### prediseno-fv 1.3.1

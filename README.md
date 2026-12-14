@@ -4,7 +4,7 @@
 
 # Skills de LUMERA para energía solar
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-1.3.1-B58A4A?labelColor=0B0B0C)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.0-B58A4A?labelColor=0B0B0C)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-B58A4A?labelColor=0B0B0C)
 ![Probada en](https://img.shields.io/badge/probada%20en-Claude%20Code-B58A4A?labelColor=0B0B0C)
 
@@ -41,19 +41,19 @@ Para recibir las versiones nuevas, activa la actualización automática de este 
 <details>
 <summary><b>Claude Code, copiando la carpeta</b></summary>
 
-1. Descarga `prediseno-fv-1.3.1.skill` de la [página de versiones](https://github.com/energia-lumera/skills/releases). Es un ZIP.
+1. Descarga `prediseno-fv-1.4.0.skill` de la [página de versiones](https://github.com/energia-lumera/skills/releases). Es un ZIP.
 2. En Windows (PowerShell):
 
    ```powershell
    $zip = "$env:TEMP\prediseno-fv.zip"
-   Copy-Item "$env:USERPROFILE\Downloads\prediseno-fv-1.3.1.skill" $zip -Force
+   Copy-Item "$env:USERPROFILE\Downloads\prediseno-fv-1.4.0.skill" $zip -Force
    Expand-Archive $zip "$env:USERPROFILE\.claude\skills" -Force
    ```
 
    En macOS o Linux:
 
    ```bash
-   unzip ~/Downloads/prediseno-fv-1.3.1.skill -d ~/.claude/skills
+   unzip ~/Downloads/prediseno-fv-1.4.0.skill -d ~/.claude/skills
    ```
 
    Si tenías una versión anterior, borra antes su carpeta (`~/.claude/skills/prediseno-fv`) para que no queden archivos que la nueva ya no trae.
@@ -113,7 +113,7 @@ El [manual de uso](https://github.com/energia-lumera/skills/releases) explica ca
 
 **El problema:** una carpeta con cientos de fichas en PDF, de varios proveedores. Buscar una cifra toma minutos, y a veces la ficha guardada con el código de un equipo es la de otro.
 
-**La solución:** Claude arma un **catálogo verificado**: un archivo por equipo, con cada cifra, su página y su frase. Un verificador sin internet comprueba cada cifra contra el PDF y marca «no usar» las fichas equivocadas. Después le preguntas a tus fichas y te dice de qué página sacó la respuesta.
+**La solución:** Claude arma un **catálogo verificado**: un archivo por equipo, con cada cifra, su página y su frase. Un verificador sin internet comprueba cada cifra contra el PDF y marca «no usar» las fichas equivocadas. Después le preguntas a tus fichas y te dice de qué página sacó la respuesta. Las fichas se cargan una sola vez: una nueva se suma adjuntándola al chat.
 
 ---
 
@@ -121,7 +121,7 @@ El [manual de uso](https://github.com/energia-lumera/skills/releases) explica ca
 
 ### Diseño
 
-- **[prediseno-fv](skills/diseno/prediseno-fv/SKILL.md)** `1.3.1`: el prediseño fotovoltaico de una cubierta (losa, lámina, panel sándwich o bodega), desde un croquis de campo y las fichas de los equipos, hasta los planos en PDF, PNG y DXF, el cálculo eléctrico, la producción, las sombras hora a hora y el modelo 3D. Cada cambio sale como una versión nueva. Desde la 1.2.0 arma también el catálogo verificado de tus fichas técnicas y diseña con sus equipos; desde la 1.3.0, te dice si un panel sirve con un inversor y te muestra la página de donde sale cada cifra.
+- **[prediseno-fv](skills/diseno/prediseno-fv/SKILL.md)** `1.4.0`: el prediseño fotovoltaico de una cubierta (losa, lámina, panel sándwich o bodega), desde un croquis de campo y las fichas de los equipos, hasta los planos en PDF, PNG y DXF, el cálculo eléctrico, la producción, las sombras hora a hora y el modelo 3D. Cada cambio sale como una versión nueva. Desde la 1.2.0 arma también el catálogo verificado de tus fichas técnicas y diseña con sus equipos; desde la 1.3.0, te dice si un panel sirve con un inversor y te muestra la página de donde sale cada cifra; desde la 1.4.0, guarda tus fichas en una biblioteca para todos tus proyectos, y una ficha nueva se suma adjuntándola.
 
 ### Finanzas
 
@@ -148,12 +148,13 @@ Pídele a Claude «arma el catálogo verificado de mis fichas» y dale la carpet
 - **El diseño desde el catálogo:** con el código de un equipo, el motor toma sus cifras y se detiene si la ficha está equivocada.
 - **¿Este panel sirve con este inversor?** Cuántos módulos van por string, cuántos strings por MPPT y qué combinaciones caben, cada cifra con su página (desde la 1.3.0).
 - **La evidencia:** la página de la ficha con la cifra encuadrada, para mostrarla o revisarla (desde la 1.3.0).
+- **Tu biblioteca de fichas** (desde la 1.4.0): las fichas se cargan una sola vez, en tu carpeta personal, y sirven a todos tus proyectos. Para sumar una, adjunta el PDF y pide «agrégala a mi biblioteca»: Claude la copia sin repetirla, escribe sus equipos y comprueba cada cifra. En un diseño basta el código del equipo.
 
 El catálogo dice lo que dicen las fichas: no comprueba que el fabricante no se haya equivocado.
 
 ### El ejemplo: el edificio ABC
 
-Un proyecto completo de un edificio ficticio en Medellín, en la [página de versiones](https://github.com/energia-lumera/skills/releases) (`ABC_FV-ejemplo-1.3.1.zip`):
+Un proyecto completo de un edificio ficticio en Medellín, en la [página de versiones](https://github.com/energia-lumera/skills/releases) (`ABC_FV-ejemplo-1.4.0.zip`):
 
 | Versión | Cambio | Módulos | Potencia | Inversores | Energía (simulación, año 1) |
 |---|---|---|---|---|---|
@@ -172,9 +173,10 @@ Es un **prediseño**. No reemplaza la ingeniería de detalle, una simulación fi
 
 **LUMERA skills for solar energy**: Agent Skills that help Claude do real solar work with you.
 
-- **prediseno-fv `1.3.1`** turns a hand-drawn roof sketch and the equipment datasheets into a rooftop PV pre-design: up to 16 drawings, PL-00 to PL-15 (PDF, PNG and DXF), electrical checks against the NEC 2023, lightning protection per NFPA 780-2026, hourly shading, yearly energy simulated with PVGIS, bills of quantities and an interactive 3D model. Every change you ask for becomes a new version.
+- **prediseno-fv `1.4.0`** turns a hand-drawn roof sketch and the equipment datasheets into a rooftop PV pre-design: up to 16 drawings, PL-00 to PL-15 (PDF, PNG and DXF), electrical checks against the NEC 2023, lightning protection per NFPA 780-2026, hourly shading, yearly energy simulated with PVGIS, bills of quantities and an interactive 3D model. Every change you ask for becomes a new version.
 - **Since 1.2.0, a verified equipment catalog:** Claude reads your folder of PDF datasheets and writes one file per product, every figure with its page and sentence. An offline checker verifies each figure against the PDF and flags datasheets that belong to another product. A local search engine finds the page that answers a question, with no internet or AI model.
 - **New in 1.3.0:** ask whether a module works with an inverter (modules per string, strings per MPPT and the combinations that fit, each figure with its datasheet page) and get the datasheet page with the figure boxed. The ABC example ships a small catalog to try it in 5 minutes. Since 1.3.1, its design uses the official datasheet figures (bifaciality, weight, series fuse and inverter efficiency).
+- **New in 1.4.0, a datasheet library:** load your datasheets once and use them in every project. To add one, attach the PDF in the chat and ask Claude to add it to your library: it copies it without duplicates, writes its products and checks every figure against the PDF.
 - **Install (Claude Code):** `/plugin marketplace add energia-lumera/skills`, then `/plugin install lumera@lumera-skills`. Or download the `.skill` file from [Releases](https://github.com/energia-lumera/skills/releases) and unzip it into `~/.claude/skills`.
 - **Language:** the skill and its outputs are written in Spanish; Claude talks to you in your language. Labels can be bilingual (Spanish and English) for projects in the United States.
 - **It is a pre-design**, not a construction document: a licensed professional must review and sign the final design.

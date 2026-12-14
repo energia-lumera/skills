@@ -4,7 +4,7 @@ Cuando el usuario tiene una carpeta de fichas técnicas en PDF y pide su catálo
 
 No solo módulos e inversores. Entran todas las fichas: microinversores, baterías, controladores de carga, estructura (rieles, pinzas, soportes, tornillos), cables, monitoreo y accesorios. El motor de diseño toma las cifras del módulo y del inversor (`catalogo_equipos.md`). Las demás las usas tú al responder, citando su página, y las encuentra el buscador.
 
-Desde la 1.2.0. Sin red ni APIs: todo corre con los scripts de la Skill.
+Desde la 1.2.0. Sin red ni APIs: todo corre con los scripts de la Skill. Desde la 1.4.0, el catálogo puede ser la biblioteca de fichas del usuario, uno solo para todos sus proyectos (sección 10), y una ficha nueva se le suma en minutos (sección 11).
 
 ## Contenido
 
@@ -17,18 +17,21 @@ Desde la 1.2.0. Sin red ni APIs: todo corre con los scripts de la Skill.
 7. Los campos de cada tipo de equipo
 8. Verificar y sellar
 9. Qué decirle al usuario
+10. La biblioteca de fichas
+11. Agregar una ficha nueva
 
 ## 1. Las reglas que no se negocian
 
 - **Cada cifra sale de la ficha de ese equipo, en esa página.** Nunca de memoria, de otra ficha parecida, de otra potencia ni de un catálogo de internet.
-- **La cita se copia del texto que da `leer_pdf.py`** para esa página: un renglón o un pedazo de un renglón, tal cual. No la reescribas, no la traduzcas y no juntes dos renglones.
+- **La cita se copia del texto que da `leer_pdf.py`** para esa página: un renglón o un pedazo de un renglón, tal cual. No la reescribas, no la traduzcas y no juntes dos renglones. La única excepción es una cifra con `formula` (sección 6).
+- **Una llamada de nota puede parecer parte de la cifra.** Si la ficha pone una llamada antes o después («Tensión máxima de entrada 1 750 V», donde el 1 lleva a la nota 1), la cifra es 750. Copia la cita como está, y que la `nota` diga que ese 1 es una llamada. Ante la duda, mira la página como imagen.
 - **Lo que la ficha no trae queda `{valor: null, nota: …}`.** Nunca lo supongas para completar el campo.
 - **Si la ficha no es del equipo de su nombre, el equipo va `estado: no-usar`,** con una nota que diga por qué, y no se copian sus cifras. Puede ser de otra serie, otra variante, otra potencia, otro largo o de otro producto.
 - **Una falla del verificador se corrige en el YAML para que diga lo que dice la ficha.** Nunca se esconde: no le quites `col` a un campo para que pase, no cambies la cita por otra que tenga la cifra en otra columna y no borres el campo. Si la ficha no deja comprobarlo, el campo va con su nota.
 
 ## 2. Preparar la carpeta
 
-Lo ideal es `fichas/<tipo>/<marca>/<archivo>.pdf`, por ejemplo `fichas/06-estructura/alurack/…pdf`. El indexador saca el tipo y la marca de esas carpetas. Si las fichas llegan sueltas, propónle al usuario ese orden **y no muevas nada sin su permiso**.
+Lo ideal es `fichas/<tipo>/<marca>/<archivo>.pdf`, por ejemplo `fichas/06-estructura/alurack/…pdf`, con las carpetas de tipo de la sección 11. El indexador saca el tipo y la marca de esas carpetas. La biblioteca de fichas ya viene con ese orden (sección 10). Si las fichas llegan sueltas, propónle al usuario ese orden **y no muevas nada sin su permiso**.
 
 Si hay una lista de productos, va en `fichas/INDICE.csv`, separada por «;». Lleva las columnas `archivo` (la ruta dentro de `fichas/`), `producto`, `documento` (FICHA, MANUAL, GARANTIA o GUIA) y una que empiece por `codigo`. Con ella, el verificador comprueba que el código y el producto de cada equipo coincidan con su ficha. Es opcional: sin ella, la identidad la dan la referencia y la ficha.
 
@@ -63,7 +66,8 @@ python scripts/indexar_fichas.py --fichas <carpeta fichas> --salida <carpeta>/bu
   ```
 
   Abre el PNG. Para una tabla pequeña, recórtala y amplíala antes de leer una cifra.
-- **Transcribir.** Si la página trae cifras, transcríbela en `buscador/transcripciones/<tipo>/<marca>/<nombre de la ficha>.md`:
+- **Las páginas con texto y una tabla como imagen.** El indexador y `agregar_ficha.py` solo avisan las páginas con poco texto. Una tabla, o un pedazo de la página, puede ser imagen aunque el resto tenga texto: al leer una ficha, mira cada página como imagen, también las que tienen texto.
+- **Transcribir.** Si la página trae cifras, transcríbela en `transcripciones/<tipo>/<marca>/<nombre de la ficha>.md`, dentro de la carpeta del índice (la de `indice:` en `catalogo.yaml`; casi siempre, `buscador/transcripciones/`):
 
   ```markdown
   ---
@@ -80,6 +84,8 @@ python scripts/indexar_fichas.py --fichas <carpeta fichas> --salida <carpeta>/bu
 
   Copia lo que la página trae, en su idioma. Un dibujo se describe en pocas palabras, entre corchetes, sin rótulos ni nombres que la página no tiene: el buscador cuenta cada palabra, y una inventada hace subir esa página en búsquedas que no son suyas.
 
+  Si solo una parte de la página es imagen, transcribe esa parte: el indexador la suma al texto de la página. Desde entonces el buscador marca toda la página como «leída de imagen», también para las cifras que están en su texto.
+
   Si no trae cifras (una portada o un dibujo cuyas medidas ya están en texto), anótala en `transcripciones/revisadas.yaml`, con su archivo, su página y el motivo.
 - **Lo que se lee de una imagen.** Una cifra que solo está en una imagen va al YAML con `metodo: imagen` (sección 6). El verificador no la puede comparar con el texto: queda para revisarla a ojo, y el sello lo dice. También un plano o un dibujo con cotas dentro de una página con texto.
 - **Una ficha que es toda imagen.** Transcríbela entera. El verificador busca la referencia y la potencia en la transcripción y deja la identidad a ojo; si la transcripción no las trae, falla como cualquier ficha. Sin transcripción, la identidad queda a ojo sin comprobar.
@@ -91,6 +97,8 @@ Lee todas sus páginas antes de escribir:
 ```bash
 python scripts/leer_pdf.py <ficha.pdf> <página>
 ```
+
+Y mira cada una como imagen (sección 4): lo que no sale en el texto, solo se ve así.
 
 1. **¿De qué equipos es?** Una ficha puede traer una serie (varias potencias, largos o calibres) y servir para varios códigos. Va un YAML por cada producto que se compra: un código del INDICE.csv o, sin índice, un modelo de la ficha. Si el usuario solo pidió algunos, haz esos.
 2. **¿Es la ficha correcta?** Compara el nombre del producto con lo que dice la ficha: el modelo exacto (72HVH no es 72HVHF), la potencia, el largo, el calibre y el tipo de producto. Casos reales:
@@ -140,7 +148,7 @@ Cada campo es `{valor, pagina, cita}` y puede llevar:
 | Clave | Para qué |
 |---|---|
 | `col` | `true`, `{con: …}` o `{encabezado: …, fila: …}`, según la tabla (sección 5) |
-| `formula` | Una cifra que se calcula con las de la cita, solo con números y + − × ÷: `"8/4"` para 2 entradas por MPPT |
+| `formula` | Una cifra que se calcula con las de la cita, solo con números y + − × ÷: `"8/4"` para 2 entradas por MPPT. Si sus cifras están en dos renglones seguidos, la cita los lleva completos, uno tras otro: `"Number of Inputs 8 Number of MPP Trackers 4"`. Si no van seguidos, `metodo: imagen` y una nota que diga de dónde sale cada cifra |
 | `metodo: imagen` | Leída de una imagen; queda para revisarla a ojo |
 | `metodo: ojo` | La cita y la cifra están en el texto y se comprueban, pero no su columna (sección 5). Va sin `col` y con `nota` |
 | `fuente` | Otro PDF del mismo equipo, dentro de la carpeta de las fichas: la página y la cita son de ese PDF |
@@ -216,3 +224,57 @@ python scripts/verificar_catalogo.py --catalogo <carpeta del catálogo> --inform
 - **Los campos sin dato** de los obligatorios.
 - **Lo que quedó pendiente,** según `pendientes_catalogo.py`.
 - **Que el catálogo dice lo que dicen las fichas.** No comprueba que el fabricante no se haya equivocado ni que el equipo comprado sea el de la ficha.
+
+## 10. La biblioteca de fichas
+
+Desde la 1.4.0, las fichas se cargan una sola vez y sirven a todos los proyectos del usuario. La biblioteca es un catálogo como el de la sección 2, en su carpeta personal:
+
+```
+<carpeta del usuario>/prediseno-fv/biblioteca/
+  fichas/<tipo>/<marca>/<ficha>.pdf
+  catalogo/catalogo.yaml          fichas: ../fichas · indice: ../buscador/fichas.sqlite
+  catalogo/<tipo>/<equipo>.yaml   uno por equipo (secciones 5 a 7)
+  catalogo/sello.json             lo escribe verificar_catalogo.py --sello
+  buscador/fichas.sqlite          el índice (sección 4)
+  buscador/transcripciones/       las páginas que son imagen
+```
+
+- **Dónde está y qué tiene:** `python scripts/biblioteca.py`. Si `<carpeta del usuario>/prediseno-fv/config.yaml` dice `biblioteca: <carpeta>`, la biblioteca es esa (una ruta relativa se cuenta desde `prediseno-fv/`). El script da también la carpeta de su catálogo («Catálogo: …»): esa es la que va en `--catalogo` del buscador, del verificador, de `compatibilidad.py` y de `evidencia.py`.
+- **Crearla:** `python scripts/biblioteca.py --crear` la crea vacía. Escribe en la carpeta del usuario: pide permiso antes. No reemplaza nada que ya exista.
+- **Usar un catálogo que ya existe:** si el usuario ya armó uno, con su `catalogo/catalogo.yaml`, `python scripts/biblioteca.py --usar <carpeta>` escribe `config.yaml` para que esa carpeta sea su biblioteca. También con permiso. Si `config.yaml` ya dice otra cosa, no lo cambia: díselo.
+- **En un diseño:** con el equipo en la biblioteca, basta su código en `modulo.catalogo` o `inversor.catalogo`, sin `proyecto.catalogo_equipos` (`catalogo_equipos.md`, sección 1).
+
+## 11. Agregar una ficha nueva
+
+Cuando el usuario adjunta una ficha o da su ruta y pide «agrégala a mi biblioteca», «agrega esta ficha» o «súmala al catálogo». Es lo mismo de las secciones 4 a 8, para una sola ficha.
+
+1. **El PDF.** Necesitas la ruta del archivo. Si lo adjuntó y no la tienes, pídele que lo arrastre a la conversación o que escriba dónde está.
+2. **Qué equipo es.** Lee su primera página con `leer_pdf.py`. El tipo da su carpeta, y la marca, la de adentro:
+
+   | Tipo | Carpeta |
+   |---|---|
+   | `modulo` | `01-modulos` |
+   | `inversor` | `02-inversores` |
+   | `microinversor` | `03-microinversores` |
+   | `bateria` | `04-baterias` |
+   | `controlador` | `05-controladores-de-carga` |
+   | `estructura` | `06-estructura` |
+   | `cable` | `07-cables` |
+   | `monitoreo` | `08-monitoreo-y-medicion` |
+   | `accesorio` | `09-accesorios` |
+
+3. **Súmala:**
+
+   ```bash
+   python scripts/agregar_ficha.py "<ficha.pdf>" --tipo 01-modulos --marca longi
+   ```
+
+   - La copia a `fichas/<tipo>/<marca>/` de la biblioteca y rehace el índice del buscador. Con `--catalogo <carpeta>`, en otro catálogo.
+   - Si la misma ficha ya estaba, con cualquier nombre, no la copia otra vez: dice dónde está.
+   - Nunca reemplaza otra ficha que tenga su nombre. Si es una versión nueva, dale otro nombre con `--nombre` y pregúntale al usuario qué hacer con la vieja y con sus equipos.
+   - El archivo original no se toca. Sin biblioteca, se detiene: pide permiso para crearla (sección 10).
+4. **Las páginas que parecen imagen.** El script las nombra, pero solo ve las que tienen poco texto: mira todas como imagen, también las que tienen texto. Las que traigan cifras en imagen, transcríbelas; las demás que nombró, anótalas (sección 4). Después, vuelve a armar el índice.
+5. **Sus equipos.** Escribe un YAML por equipo en `catalogo/<carpeta de su tipo>/` (secciones 5 a 7). Si la ficha ya tenía equipos en el catálogo, el script los nombra: revisa que sigan diciendo lo de la ficha.
+6. **Verifica y sella** (sección 8) hasta «0 fallas sin anotar».
+7. **Prueba que quedó:** hazle al buscador tres preguntas sobre la ficha nueva (sección 8), y corre `pendientes_catalogo.py` (sección 3): ya no debe nombrarla.
+8. **Dile al usuario** qué equipos quedaron, con su código; cuáles quedaron `no-usar` y por qué; y cómo nombrarlos en un diseño (`modulo.catalogo: <código>`).
